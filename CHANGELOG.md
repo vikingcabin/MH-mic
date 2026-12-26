@@ -8,6 +8,76 @@
 
 ---
 
+## [1.0.5] — 2026-12-26
+
+### 变更 — 配置与日志目录迁到 `%LOCALAPPDATA%\MH-mic`
+
+**症状。** 1.0.1 已经把程序名、窗口标题、可执行文件名改成了 MH-mic，但设置、按键映射、日志、缓存仍然写在 `%LOCALAPPDATA%\RemoteMic\RC003`。名字对不上，清理残留时要专门记一句“实际在 RemoteMic 目录”，将来公开仓库也容易被当成没改干净。
+
+**根因。** 目录是由 `config.py` 的两个常量拼出来的：
+
+```python
+APP_ID = "RemoteMic"
+PRODUCT_ID = "RC003"
+...
+return Path(base) / APP_ID / PRODUCT_ID   # config_root()
+```
+
+另外有三个模块没有走 `config_root()`，各自拼了一遍字符串：`chromecast_hid_tap_windows._symbol_cache()`、`element_navigation_control_windows._remote_mic_quicker_state_file()`、`logging_setup.log_dir()`（这一处走的是 `config_root()`，属于自动跟随）。安装版脚本 `installer/RemoteMicRC003Setup.iss`、`installer/stop-app.ps1` 和诊断脚本 `scripts/collect-device-read-report.cmd` 里也各有一份 `RemoteMic\RC003` 硬编码。
+
+**改法。** 新增单一来源常量，把目录压平到一层：
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/config.py` | 新增 `CONFIG_DIR_NAME = "MH-mic"`；`APP_ID` 改为 `"MH-mic"` 仅作语义常量，`PRODUCT_ID` 保留但不再参与路径；`config_root()` 返回 `Path(base) / CONFIG_DIR_NAME`；模块 docstring 同步 |
+| `src/ovb_rc003/chromecast_hid_tap_windows.py` | 引入 `config`，`_symbol_cache()` 用 `config.CONFIG_DIR_NAME` 拼 `HidSymbols` |
+| `src/ovb_rc003/element_navigation_control_windows.py` | 引入 `config`，`quicker-navigation.json` 目录改为 `config.CONFIG_DIR_NAME` |
+| `installer/RemoteMicRC003Setup.iss` | 两处 `{localappdata}\RemoteMic\{#AppFolder}` → `{localappdata}\MH-mic` |
+| `installer/stop-app.ps1` | `$ConfigRoot` 默认值改为 `Join($localAppData,"MH-mic")` |
+| `scripts/collect-device-read-report.cmd` | 日志目录改为 `'MH-mic\logs'` |
+| `installer/readme-rc003.txt`、`readme-portable-rc003.txt`、`apps/windows/rc003/README.md` | `%LOCALAPPDATA%\RemoteMic\RC003` → `%LOCALAPPDATA%\MH-mic` |
+
+**没有改的 `RemoteMic`。** 互斥量名、命名管道名、窗口类名、窗口属性名、计划任务名、ETW 会话名、`LEGACY_WINDOWS_EXECUTABLE_NAME`、发布包文件名模式、`%ProgramFiles%\RemoteMic\RC003\HidHelperUsersV1\<SID>` 提权助手目录——这些是进程间通信、旧安装识别与已注册计划任务的标识，改名会让已装好的提权任务和旧实例识别同时失效，对外也不可见。界面、路径、文档里已经没有任何一处露出 `RemoteMic`。
+
+**数据迁移（本机已执行一次）。** 停掉 1.0.4 的两个进程 → 复制 `%LOCALAPPDATA%\RemoteMic\RC003\` 下 9 个文件到 `%LOCALAPPDATA%\MH-mic\` → 逐文件 SHA-256 比对（9/9 一致，0 差异）→ `Remove-Item` 删除整个 `%LOCALAPPDATA%\RemoteMic` → 启动 1.0.5，日志写进 `MH-mic\logs\app.log`，旧目录未被重新创建。
+
+> 说明：`%LOCALAPPDATA%\MH-mic\cache\qmlcache\` 在 1.0.5 之前就已经存在——Qt 用应用名建缓存目录，与本次迁移无关，迁移时按“合并”处理而不是整目录替换。
+
+### 变更 — 随包「说明与许可」按许可义务重新编排
+
+上游发行包里的 `说明与许可` 文件夹混合了三类东西：许可证与版权声明、给最终用户看的使用手册、以及一个抓诊断报告的批处理。逐项判断后不再整包照搬：
+
+| 文件 | 处理 | 理由 |
+|---|---|---|
+| `LICENSE.txt`、`COPYRIGHT.txt`、`ATTRIBUTION.md` | 全量随包，逐字节复制 | GPL-3.0 要求随二进制提供许可证副本与版权声明；`ATTRIBUTION.md` 记录上游与本仓库的关系 |
+| `THIRD_PARTY_NOTICES.md`、`THIRD_PARTY_SOURCE.md`、`THIRD_PARTY_LICENSES\`（16 套） | 全量随包 | Qt/PySide6 是 GPL/LGPL 双授权、Frida 是 LGPL，NumPy/OpenSSL/PortAudio/PyInstaller 等各有署名义务 |
+| `ASSET_LICENSES.md` | 用改版版本 | 上游版本记录的收款二维码与 QQ 群图来源已在 1.0.3 删除 |
+| `使用说明.txt` | **改写**为 MH-mic 版，5481 字节 | 上游版写的是小米遥控器 2 Pro、在线更新流程、旧数据目录，三项在本改版里全部不成立 |
+| `生成接收诊断报告.cmd` | **不随包** | 脚本按 `无线麦 win版 *.exe` 文件名匹配主程序，对 `MH-mic 1.0.x.exe` 恒失败；提示语还写“请将报告发给开发者”，指向上游支持渠道 |
+
+汇集动作交给新增的 `build/stage-notices.ps1`：
+
+```powershell
+pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
+```
+
+脚本从仓库现有位置复制（不另存副本，避免两份内容漂移），任何一项缺失直接 `throw` 退出，不允许“少带一个也能出包”。产物里的 `说明与许可\` 共 24 个文件。
+
+### 验证
+
+- `py -3.12 -m ovb_rc003 --version` → `1.0.5`
+- `--dry-run` → `all ovb_rc003 modules imported successfully`
+- 单元级校验：`config.config_root()` → `C:\Users\<用户>\AppData\Local\MH-mic`；`chromecast_hid_tap_windows._symbol_cache()` → `...\MH-mic\HidSymbols`；`element_navigation_control_windows._remote_mic_quicker_state_file()` → `...\MH-mic\quicker-navigation.json`
+- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.5\`（2151 个文件，205.7 MB）
+- 启动后进程名为 `MH-mic 1.0.5`，`logs\app.log` 有新写入，`RemoteMic` 旧目录未复活
+- 全库复核：文本文件里不再有指向 `%LOCALAPPDATA%\RemoteMic` 的数据路径（本 CHANGELOG 的历史条目除外）
+
+### 影响与注意
+
+- 从 1.0.4 升级到 1.0.5 **不会自动迁移**旧目录。旧数据需要手工搬到 `%LOCALAPPDATA%\MH-mic\`，否则程序会以默认设置启动。
+- 便携版不写注册表，删除程序目录即可；数据在 `%LOCALAPPDATA%\MH-mic`，需单独清理。
+
+---
 ## [1.0.4] — 2026-12-26
 
 ### 变更 — 设备页「检查更新」按钮改为「打开项目」

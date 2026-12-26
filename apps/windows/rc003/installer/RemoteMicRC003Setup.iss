@@ -48,7 +48,7 @@ AppId={{B6E8B6F0-7B9B-4B7C-9E7E-3B7B2C6B0F5C}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={localappdata}\RemoteMic\{#AppFolder}
+DefaultDirName={localappdata}\MH-mic
 DefaultGroupName=MH-mic
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
@@ -111,7 +111,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 ; the saved in-app option.
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{group}\{#AppName} 设置"; Filename: "{app}\{#AppExeName}"; Parameters: "--settings"
-Name: "{group}\停止 {#AppName}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\stop-app.ps1"" -AppPath ""{app}"" -ConfigRoot ""{localappdata}\RemoteMic\{#AppFolder}"""; WorkingDir: "{app}"; Flags: runminimized
+Name: "{group}\停止 {#AppName}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\stop-app.ps1"" -AppPath ""{app}"" -ConfigRoot ""{localappdata}\MH-mic"""; WorkingDir: "{app}"; Flags: runminimized
 Name: "{group}\卸载 {#AppName}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 ; Deliberately no {userstartup} icon anywhere in this file.
@@ -1020,7 +1020,7 @@ begin
     '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
     StopScript + '" -AppPath "' + ExpandConstant('{app}') +
     '" -ConfigRoot "' +
-     ExpandConstant('{localappdata}\RemoteMic\{#AppFolder}') + '"';
+     ExpandConstant('{localappdata}\MH-mic') + '"';
   if BlockOtherLocations then
     Parameters := Parameters + ' -BlockOtherLocations';
   if Elevated then

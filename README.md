@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.0.4** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.0.5** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 ---
 
@@ -34,10 +34,10 @@
 
 ## 三、和上游的差异一览
 
-| 维度 | 上游 v1.0.146 | MH-mic 1.0.4 |
+| 维度 | 上游 v1.0.146 | MH-mic 1.0.5 |
 |---|---|---|
 | 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.4.exe` |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.5.exe` |
 | 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
 | 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
 | 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**；设备页「检查更新」按钮改为「打开项目」，直接打开本项目仓库 |
@@ -45,13 +45,15 @@
 | 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
 | 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址，无任何第三方链接与收款码 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.4\` |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.5\` |
+| 配置与日志目录 | `%LOCALAPPDATA%\RemoteMic\RC003` | **`%LOCALAPPDATA%\MH-mic`** |
+| 随包说明 | `说明与许可\` 含上游用户手册与已失效的诊断脚本 | `说明与许可\` 许可证与第三方声明全量随包，用户手册改写为 MH-mic 版 |
 
 ---
 
 ## 四、相对上游改了什么
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证。
 
 ### 1. 产品身份改造
 
@@ -64,7 +66,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.4`） |
+| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.5`） |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -84,7 +86,7 @@
 
 ### 3. 在线更新关闭
 
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.4），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.5），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
 
 处理方式：
 
@@ -129,6 +131,37 @@
 底部提示文案跟着改：`UPDATE_DISABLED_TEXT` 现在是「MH-mic 自用改版不提供在线更新，点「打开项目」到 GitHub 获取最新构建。」
 
 Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没删，QML 已不再调用检查入口，但 `applicationUpdate*` 系列 Property 仍被 `main.qml` 的更新对话框引用，硬拆会牵动上百处绑定，收益为零。它们现在永不被触发。
+
+### 9. 数据目录独立与随包许可证（1.0.5）
+
+**配置目录改名。** 上游把设置、按键映射、日志、缓存全部放在 `%LOCALAPPDATA%\RemoteMic\RC003`。改版沿用了三个版本之后，程序名叫 MH-mic、数据却躺在 RemoteMic 目录里，排查问题和清理残留都要多解释一句。1.0.5 起统一为 `%LOCALAPPDATA%\MH-mic`——扁平一层，不再保留产品子目录。
+
+改名不是靠环境变量绕过，而是改代码，且目录名收敛到唯一来源：
+
+| 位置 | 改动 |
+|---|---|
+| `config.py` 新增 `CONFIG_DIR_NAME = "MH-mic"` | 全仓唯一的目录名来源 |
+| `config.py` `config_root()` | `Path(base) / APP_ID / PRODUCT_ID` → `Path(base) / CONFIG_DIR_NAME` |
+| `chromecast_hid_tap_windows.py` `_symbol_cache()` | `Path(root) / "RemoteMic" / "HidSymbols"` → `Path(root) / config.CONFIG_DIR_NAME / "HidSymbols"` |
+| `element_navigation_control_windows.py` `_remote_mic_quicker_state_file()` | 三段 `join("RemoteMic","RC003",…)` → `join(config.CONFIG_DIR_NAME, …)` |
+| `installer/RemoteMicRC003Setup.iss`、`installer/stop-app.ps1`、`scripts/collect-device-read-report.cmd` | 数据目录参数同步改名 |
+| `logging_setup.log_dir()`、`single_instance`、`device_mic_test` 等 | 一律走 `config.config_root()`，自动跟随，未改动 |
+
+**哪些 `RemoteMic` 故意留着。** 互斥量名（`Local\RemoteMicRC003_BridgeInstance` 等 20 余个）、命名管道（`\\.\pipe\RemoteMic.Chromecast.*`、`RemoteMic.SourceHid.*`）、窗口类名（`RemoteMicRC003RawInputWindow-*`、`RemoteMicRC003BridgeTray.*`）、计划任务名（`\RemoteMicRC003-HidTap-*`）、`LEGACY_WINDOWS_EXECUTABLE_NAME`、`%ProgramFiles%\RemoteMic\RC003\HidHelperUsersV1\<SID>` 提权助手目录——这些是进程间通信、旧安装识别与已注册计划任务用的内部标识。它们不出现在界面上，也不参与“数据存在哪”的判断。改名会让已装好的提权任务和旧实例识别同时失效，收益为零。
+
+**迁移实操（已在本机执行）。** 停掉运行中的程序 → 把 `%LOCALAPPDATA%\RemoteMic\RC003\` 下 9 个文件（`config.json`、`key_bindings.json`、`logs\`、`key-detection\`、`updates\`、`application-exit-v3\`、`bridge-runtime-status-s1.json`、`tutorial-seen`、`.settings.lock`）复制到 `%LOCALAPPDATA%\MH-mic\`，逐文件 SHA-256 比对 0 差异 → 删除整个 `%LOCALAPPDATA%\RemoteMic` → 启动 1.0.5 确认日志写进新目录、旧目录未被重新创建。
+
+**随包「说明与许可」。** 上游发行包带一个 `说明与许可` 文件夹。逐项判断后按“许可证全量、手册改写、失效脚本不带”处理：
+
+| 内容 | 处理 | 理由 |
+|---|---|---|
+| `LICENSE.txt`、`COPYRIGHT.txt`、`ATTRIBUTION.md` | **全量随包** | GPL-3.0 要求随二进制提供许可证副本与版权声明 |
+| `THIRD_PARTY_NOTICES.md`、`THIRD_PARTY_SOURCE.md`、`THIRD_PARTY_LICENSES\`（16 套许可证） | **全量随包** | Qt/PySide6（GPL/LGPL 双授权）、Frida（LGPL）、NumPy、OpenSSL、PortAudio 等均有署名与许可证义务 |
+| `ASSET_LICENSES.md` | 用改版版本 | 上游版本里记录的收款码与 QQ 群图已在 1.0.3 删除 |
+| `使用说明.txt` | **改写为 MH-mic 版** | 上游版写的是小米遥控器、在线更新与旧数据目录，已全部失效 |
+| `生成接收诊断报告.cmd` | **不随包** | 内部按文件名匹配“无线麦 win版 *.exe”，对 MH-mic 恒失败；提示语还指向上游开发者 |
+
+汇集动作由 `build/stage-notices.ps1` 完成：从仓库现有位置复制，缺任何一项直接报错退出，避免“少带一个也能出包”。
 
 ---
 
@@ -185,7 +218,7 @@ Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.0.4）
+        ├── VERSION                    ← 版本号（1.0.5）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -214,7 +247,13 @@ cd D:\代码\windows-remote-mic-app-main\apps\windows\rc003
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --workpath 'D:\MH-MIC\.build' --noconfirm
 ```
 
-产物：`D:\MH-MIC\MH-mic 1.0.4\MH-mic 1.0.4.exe` + `程序文件\`
+产物：`D:\MH-MIC\MH-mic 1.0.5\MH-mic 1.0.5.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+
+构建完成后执行随包许可证汇集（缺文件会直接报错）：
+
+```powershell
+pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
+```
 
 ### 第三方资产
 
@@ -231,7 +270,7 @@ py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --wor
 ```powershell
 $env:PYTHONPATH='D:\代码\windows-remote-mic-app-main\apps\windows\rc003\src'
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.0.4
+py -3.12 -m ovb_rc003 --version      # 应输出 1.0.5
 ```
 
 ---

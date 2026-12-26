@@ -513,7 +513,7 @@ function Read-RecentScanLog {
     $r=[ordered]@{ state='success'; lookback_hours=24; record_limit=40; sources=@(); records=@(); malformed_scan_rows=0 }
     $base=$env:LOCALAPPDATA
     if (-not $base) { $base=[Environment]::GetFolderPath('UserProfile') }
-    $folder=Join-Path $base 'RemoteMic\RC003\logs'
+    $folder=Join-Path $base 'MH-mic\logs'
     foreach ($name in @('app.log','app.log.1','app.log.2','app.log.3')) {
         $path=Join-Path $folder $name
         if (-not (Test-Path -LiteralPath $path)) { continue }

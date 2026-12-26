@@ -1,9 +1,14 @@
 """Configuration persistence with an enforced privacy contract.
 
-Config root: ``%LOCALAPPDATA%\\RemoteMic\\RC003`` (falls back to the
+Config root: ``%LOCALAPPDATA%\\MH-mic`` (falls back to the
 user's home directory if ``LOCALAPPDATA`` is unset, e.g. when unit testing on
 non-Windows). Two JSON files live there: ``config.json`` (tuning/behavior) and
 ``key_bindings.json`` (per-button actions plus the voice hotkey).
+
+MH-mic 1.0.5 起配置目录由 ``%LOCALAPPDATA%\\RemoteMic\\RC003`` 迁到
+``%LOCALAPPDATA%\\MH-mic``（扁平一层，不再保留产品层级）。目录名只在
+``CONFIG_DIR_NAME`` 一处定义，其它模块一律通过 ``config.config_root()`` 或
+``config.CONFIG_DIR_NAME`` 取，不得再各自拼接字符串。
 
 Hard privacy rule: neither file may ever contain a real Bluetooth address,
 HID device interface path/GUID, or device token. ``save_config`` and
@@ -32,8 +37,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Union
 
-APP_ID = "RemoteMic"
+APP_ID = "MH-mic"
+# 上游遗留的产品标识，仅作语义常量保留；1.0.5 起不再参与配置目录路径。
 PRODUCT_ID = "RC003"
+# 配置目录名（%LOCALAPPDATA%\<CONFIG_DIR_NAME>）。全仓唯一来源。
+CONFIG_DIR_NAME = "MH-mic"
 
 CONFIG_FILENAME = "config.json"
 KEY_BINDINGS_FILENAME = "key_bindings.json"
@@ -156,7 +164,7 @@ def config_root() -> Path:
     base = os.environ.get("LOCALAPPDATA")
     if not base:
         base = str(Path.home())
-    return Path(base) / APP_ID / PRODUCT_ID
+    return Path(base) / CONFIG_DIR_NAME
 
 
 def config_path(root: Path = None) -> Path:  # type: ignore[assignment]

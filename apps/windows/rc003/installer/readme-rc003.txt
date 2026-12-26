@@ -33,7 +33,7 @@ F5 防漏已经得到真实小米遥控器2 Pro 证据。当前产品只支持�
 安装
 ----
 1. 运行 RemoteMicRC003Setup-<版本号>-unsigned.exe；
-2. 安装程序只安装到当前用户目录（%LOCALAPPDATA%\RemoteMic\RC003），
+2. 安装程序只安装到当前用户目录（%LOCALAPPDATA%\MH-mic），
    安装器和主程序保持普通权限，不设置开机自动启动，也不安装任何驱动；
 3. 文件安装完成后会出现一次 UAC，用于把独立的管理员按键组件写入
    Program Files，并登记一个无登录触发器、只接受固定注入动作的按需计划任务。
@@ -57,7 +57,7 @@ ZSTDJan/windows-remote-mic-app 的 GitHub Releases，不会启动时或后台自
 后续仅提供免安装 ZIP 时会下载 ZIP，并核对
 SHA256SUMS.txt；GitHub 提供资产摘要时也会一并核对。最新版文件未上传完整时会
 直接提示，不会推荐旧版本。文件保存到
-%LOCALAPPDATA%\RemoteMic\RC003\updates\<版本号>，程序只清理自己创建的过期缓存。
+%LOCALAPPDATA%\MH-mic\updates\<版本号>，程序只清理自己创建的过期缓存。
 
 下载完成后只提供“打开文件夹”，不会自动运行安装器。请先完全退出MH-mic，
 再手动运行已下载的安装器；若下载的是 ZIP，请完整解压到新的文件夹运行。
@@ -163,11 +163,11 @@ ASSET_LICENSES.md 和 THIRD_PARTY_LICENSES 文件夹，用于说明随包组件�
 
 卸载不会自动删除设置和日志：config.json、key_bindings.json、
 logs\app.log 和 logs\hid-helper.log 会一直保留在
-%LOCALAPPDATA%\RemoteMic\RC003 下，因为
+%LOCALAPPDATA%\MH-mic 下，因为
 安装脚本没有为这些运行期生成的文件配置卸载删除规则。如果这台
 电脑上不会再安装任何 RC003 版本（安装器或便携版）、也不需要
 保留这些设置和日志，可以在卸载完成后手动删除整个
-%LOCALAPPDATA%\RemoteMic\RC003 文件夹；如果还会用到
+%LOCALAPPDATA%\MH-mic 文件夹；如果还会用到
 同一台电脑上的另一个 RC003 安装，请不要删除这个共享目录。
 
 默认按键映射

@@ -22,7 +22,7 @@ import threading
 import time
 import uuid
 
-from . import remote_layout, remote_selection
+from . import config, remote_layout, remote_selection
 from .chromecast_observation import HID_CONSTRUCTOR_PROBE_BYTES, HID_COUNTS, startup_record, valid_record
 
 
@@ -314,7 +314,7 @@ def _symbol_cache() -> Path:
     root = os.environ.get("LOCALAPPDATA")
     if not root:
         raise TapError("hid_symbol_unavailable", detail="cache_root")
-    return Path(root) / "RemoteMic" / "HidSymbols"
+    return Path(root) / config.CONFIG_DIR_NAME / "HidSymbols"
 
 
 def _pdb_matches(data: bytes, index: str) -> bool:

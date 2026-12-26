@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Callable, Deque, Optional, Sequence, Tuple
 
-from . import dev_session, single_instance
+from . import config, dev_session, single_instance
 
 
 ELEMENT_NAVIGATION_WINDOW_CLASS = "ElementNavigation.Command.v1"
@@ -48,8 +48,7 @@ def _remote_mic_quicker_state_file() -> str:
         return ""
     return os.path.join(
         local_app_data,
-        "RemoteMic",
-        "RC003",
+        config.CONFIG_DIR_NAME,
         "quicker-navigation.json",
     )
 

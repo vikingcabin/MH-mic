@@ -210,7 +210,7 @@ Get-FileHash -Algorithm SHA256 .\RemoteMicRC003-<版本号>-portable-unsigned.zi
 用户配置和日志位于：
 
 ```text
-%LOCALAPPDATA%\RemoteMic\RC003
+%LOCALAPPDATA%\MH-mic
 ```
 
 - 同机同一 Windows 账户下升级会沿用原设置。
