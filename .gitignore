@@ -14,6 +14,10 @@ docs/*
 !docs/screenshots/settings-buttons.png
 AGENTS.md
 
-# 上游 build 脚本按需拉取的第三方二进制资产，不纳入版本库
-apps/windows/rc003/build/third_party/
+# 上游 build 脚本按需拉取的第三方二进制资产
+# VB-CABLE 驱动包是构建硬依赖（spec 第 204 行必需，缺失则 fail closed），入库以免换机或网络受限时构建失败；
+# 包为厂商原始未修改版本，许可允许 AS IS 复制，来源 vb-cable.com
+apps/windows/rc003/build/third_party/*
+!apps/windows/rc003/build/third_party/VBCABLE_Driver_Pack45.zip
+# Frida gadget：上游明确标注 optional 且从未接入构建步骤，spec 零引用，不入库
 apps/windows/rc003/src/ovb_rc003/frida_assets/
