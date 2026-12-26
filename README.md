@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.0.5** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.0.6** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -45,10 +45,10 @@
 
 ## 三、和上游的差异一览
 
-| 维度 | 上游 v1.0.146 | MH-mic 1.0.5 |
+| 维度 | 上游 v1.0.146 | MH-mic 1.0.6 |
 |---|---|---|
 | 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.5.exe` |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.6.exe` |
 | 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
 | 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
 | 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**；设备页「检查更新」按钮改为「打开项目」，直接打开本项目仓库 |
@@ -56,7 +56,7 @@
 | 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
 | 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址，无任何第三方链接与收款码 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.0.5\` |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.0.6\` |
 | 配置与日志目录 | `%LOCALAPPDATA%\RemoteMic\RC003` | **`%LOCALAPPDATA%\MH-mic`** |
 | 随包说明 | `说明与许可\` 含上游用户手册与已失效的诊断脚本 | `说明与许可\` 许可证与第三方声明全量随包，用户手册改写为 MH-mic 版 |
 
@@ -64,7 +64,7 @@
 
 ## 四、相对上游改了什么
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证，第 10 项是 1.0.6 的应用自带语音修复与界面适配。
 
 ### 1. 产品身份改造
 
@@ -77,7 +77,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.5`） |
+| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.6`） |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -97,7 +97,7 @@
 
 ### 3. 在线更新关闭
 
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.5），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.6），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
 
 处理方式：
 
@@ -174,6 +174,39 @@ Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没
 
 汇集动作由 `build/stage-notices.ps1` 完成：从仓库现有位置复制，缺任何一项直接报错退出，避免“少带一个也能出包”。
 
+### 10. 应用自带语音修复与界面适配（1.0.6）
+
+**症状。** 在「语音 → 应用自带语音」勾上「豆包」或「WorkBuddy」后按遥控器语音键毫无反应——应用自带语音不出现，Chatterfly 也不被拉起。这条路径是失败关闭的：只要判定“前台属于受支持的应用且开关为开”，就绝不回落默认语音程序。
+
+**三个根因叠在一起。**
+
+1. **安装路径写死。** `recognized_installation()` 用 `os.environ["ProgramFiles"]` / `os.environ["LOCALAPPDATA"]` 拼绝对路径比对，装在非系统盘必然失败；豆包新版还把层级从 `<根>\Doubao\Application\app\` 改成了 `<根>\Doubao\app\`。日志表现为 `stage:identity_rejected`。
+2. **渲染器哈希过期。** `Preset` 里写死了豆包 `local_webcontents/biz/biz.pak`、WorkBuddy `resources/app.asar` 的 SHA-256，应用一更新就对不上。
+3. **录音端点不是虚拟声卡。** 前两道修好后按钮能点中、应用也真的开始录音，但 `written_frames:0`、`other_active_inputs:1`——应用用的是真实麦克风，`_AppCaptureWatch.read_capture()` 只接受 `_is_cable_capture()` 认定的虚拟声卡会话，音频没有落点，全部丢弃。
+
+**改法。**
+
+| 文件 | 改动 |
+|---|---|
+| `app_voice_identity.py` | 两个分支改为**结构匹配**：校验文件名 + 父目录是否为版本号 + 祖父目录是否为 `versions` / `app` + 曾祖父目录是否为产品名；豆包同时接受带与不带 `Application` 的两种层级。删除不再需要的 `import os` |
+| `app_voice_controls.py` | `DOUBAO` / `WORKBUDDY` 的 `renderer_sha256` 更新为实测当前值 |
+| `qml/VoicePage.qml` | 开关行由 `Flow` 改 `RowLayout`，三个开关右侧新增提示：需把系统默认麦克风输入设为 `CABLE Output (VB-Audio Virtual Cable)` |
+| `qml/main.qml` | 默认窗口高度 560 → 700 |
+
+**安全边界没有放松。** 结构匹配放宽的只是“装在哪”，不是“是不是这个程序”：签名主体与 `ProductName` 白名单校验保持不变，`explorer.exe`、`notepad.exe` 等负例实测仍全部拒绝。
+
+**修复前后同一次按键的日志对比：**
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| 绑定状态 | `waiting` | `tracking` |
+| `bound_present` | false | true |
+| 活跃录音会话 | 0 | 1 |
+| 非虚拟声卡输入 | 1 | 0 |
+| 写入样本 | 0 | 45448 |
+
+**窗口高度。** 原 720×560 下「语音」页的「测试验证」模块与「按住型录音期间…」提示需要滚轮才能看到。实测该页完整内容在 720×693 内即可全部显示，默认高度取 700，留 7 像素余量避免压线出滚动条。其他页面更短，底部留白，可手动缩小。
+
 ---
 
 ## 五、技术架构
@@ -229,7 +262,7 @@ Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.0.5）
+        ├── VERSION                    ← 版本号（1.0.6）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -258,12 +291,12 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\MH-mic 1.0.5\MH-mic 1.0.5.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\MH-mic 1.0.6\MH-mic 1.0.6.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.5'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.6'
 ```
 
 ### 第三方资产
@@ -281,7 +314,7 @@ pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.5'
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.0.5
+py -3.12 -m ovb_rc003 --version      # 应输出 1.0.6
 ```
 
 ---
