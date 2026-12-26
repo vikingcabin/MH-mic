@@ -1,0 +1,171 @@
+# 变更记录（Changelog）
+
+本文件记录 MH-mic 每个版本的改动。写法参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)（保留变更日志），版本号遵循语义化版本（Semantic Versioning）。
+
+版本编排规则：**大版本与次版本（1.x、2.x）由项目所有者决定**，修订号（1.0.x）由维护者按改动量编排。
+
+> 1.0.1 之前的版本属于上游发行版，其记录见 [`apps/windows/rc003/CHANGELOG.md`](apps/windows/rc003/CHANGELOG.md)。
+
+---
+
+## [1.0.1] — 2026-12-26
+
+MH-mic 的第一个自用改版版本。基线为上游 `ZSTDJan/windows-remote-mic-app` v1.0.146。
+
+### 修复 — Chatterfly 语音输入只能拉起一次
+
+这是本改版存在的原因，也是本版最重要的一项。
+
+**症状**
+
+遥控器麦克风键第一次按下能正常唤起 Chatterfly 语音条，说完话正常出字；从第二次开始完全拉不起来，且没有任何报错。重启无线麦服务后又能用一次，之后再次失效——表现为“一次性工具”。
+
+**根因**
+
+`chatterfly_control_windows.py` 里有三处逻辑叠加，导致第一次会话结束后内部状态永远卡在“清理中”：
+
+1. **可见性预检把自己挡死了。** `start()` 开头有一句“目标窗口已可见就拒绝启动”的保护：
+
+   ```python
+   if self.transport.visible(target):
+       self.logger.warning("Chatterfly already has a voice session; start refused")
+       return False
+   ```
+
+   但 Chatterfly 的 `VoiceBarWnd`（语音条窗口）在录音结束后**并不会隐藏**，实测枚举结果始终是 `visible=True`。于是第一次会话一结束，这个预检就把之后每一次启动请求都静默拒绝了。
+
+2. **`target` 永不释放。** `_monitor()` 里判定会话收尾时，只有 `release` 为真才会执行 `self.target = None`；而超时进入 `cleanup_pending`（清理待完成）分支时没有置 `release`，`target` 就再也回不到 `None`，下一次启动只能对着同一个旧目标打转。
+
+3. **等待窗口太长。** `STOP_SECONDS = 3.0`，每次 stop 之后要空等 3 秒才判定超时，进一步放大了“卡住”的体感。
+
+**证据**
+
+日志里 `Chatterfly voice IPC generation=1 state=cleanup_pending` 每 3 秒重复一次，`generation` 永远是 1，`operation_id` 只有 `voice:1`，从来没出现过 `voice:2`。窗口枚举显示 `VoiceBarWnd` 为 `visible=True`、`owner=False`，录音结束后依然常驻可见。
+
+**修复**
+
+三处改动，均在 `apps/windows/rc003/src/ovb_rc003/chatterfly_control_windows.py`：
+
+| 位置 | 改动 |
+|---|---|
+| 常量区 | `STOP_SECONDS` 由 `3.0` 改为 `1.0` |
+| `start()` 的可见性预检 | 由「已可见就 `return False`」改为「先发一次 stop 清场，再继续启动」（带 `OSError` 保护） |
+| `_monitor()` 的 `cleanup_pending` 分支 | 补上 `release = True`，让 `target` 在收尾后真正释放 |
+
+**验证**
+
+重启服务后连按三次，日志出现三个独立会话 `voice:1 / voice:2 / voice:3`，`generation` 依次为 `1 / 2 / 3`，状态分别走到 `cleanup_pending` / `ready` / `ready`。实机确认三次都能弹出语音条并正常出字。
+
+**残留小瑕疵**：停止收尾仍依赖超时判断，每次重试约 36 次、耗时约 1 秒（`STOP_SECONDS=1.0` 所致），功能无影响，后续版本可优化为事件驱动。
+
+---
+
+### 变更 — 产品身份
+
+- `DISPLAY_NAME`：`无线麦` → `MH-mic`
+- `WINDOWS_EDITION_NAME`：`win版` → 空（不再区分版式后缀）
+- `WINDOWS_PRODUCT_NAME`：`无线麦 win版` → `MH-mic`
+- `HID_HELPER_EXECUTABLE_NAME`：`RemoteMicRC003HidHelper.exe` → `MH-micHelper.exe`
+- `WINDOWS_INTERNAL_NAME`：`RemoteMicRC003` → `MH-mic`
+- `VERSION`：`1.0.146` → `1.0.1`
+
+由此自动派生的结果：
+
+- 主程序：`MH-mic 1.0.1.exe`
+- 窗口标题 / 关于页标签：`MH-mic 1.0.1`
+- 权限助手：`程序文件\MH-micHelper.exe`
+- 产物目录：`D:\MH-MIC\MH-mic 1.0.1\`
+
+`build/RemoteMicRC003.spec` 第 70 行的 `HID_HELPER_NAME` 原本硬编码为 `RemoteMicRC003HidHelper`，与 `product_identity` 不同步，本版一并改为 `MH-micHelper`；`COLLECT(name=...)` 由硬编码 `RemoteMicRC003` 改为 `MAIN_EXECUTABLE_STEM`，使产物目录名跟随版本号。
+
+全局文案替换：**29 个文件、128 处**“无线麦”改为 `MH-mic`，覆盖 Qt 界面、错误提示、日志包命名、安装脚本、便携版说明文档。
+
+`LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` 保留不动——它只用于识别上游历史目录布局，不参与任何界面显示。
+
+### 变更 — 设备支持裁剪为仅谷歌 Chromecast 遥控器
+
+**移除**
+
+- `device-profiles/xiaomi-rc003.json`（小米遥控器 2 Pro 设备档案）
+- 所有把小米当作默认设备的逻辑
+
+**保留**
+
+- `device-profiles/chromecast-remote.json`（谷歌 Chromecast 遥控器）
+- `device-profiles/dji-mic-2.json`（DJI Mic 2，USB/蓝牙音频麦克风，不属于遥控器范畴）
+
+**默认设备切换**
+
+默认档案由 `xiaomi-rc003` 改为 `chromecast-remote`，共 10 处默认参数：
+
+| 文件 | 位置 |
+|---|---|
+| `config.py` | 默认配置、`default_key_bindings()`、`_normalize_display_notes()` |
+| `remote_layout.py` | `button_order()`、`display_names()`、`default_actions()`、`hotspot_for()` |
+| `settings_ui.py` | `default_display_state()` |
+| `resources.py` | `_candidate_paths()`、`find_remote_photo()` |
+
+**界面文案清理**
+
+| 文件 | 原文案 | 新文案 |
+|---|---|---|
+| `BatteryGauge.qml` | 小米遥控器2 Pro 电量 %1% | 遥控器电量 %1% |
+| `RemoteDeviceDialog.qml` | 给这只小米恢复旧设置 | 给这只遥控器恢复旧设置 |
+| `TutorialPage.qml` | 小米长按「主页键 + 菜单键」重置，谷歌长按「返回键 + 主页」重置 | 长按「返回键 + 主页键」即可重置遥控器 |
+| `ButtonsPage.qml` | 请先在设备页选择小米遥控器 | 请先在设备页选择遥控器 |
+| `__main__.py` | MH-mic - 小米遥控器2 Pro Windows 客户端 | MH-mic - Windows 遥控器语音与按键客户端 |
+| `device_catalog.py` | 档案缺失时回退显示“小米遥控器2 Pro” | 回退显示“遥控器” |
+| `device_profile.py` | `DISPLAY_NAME = "小米遥控器2 Pro"` | `DISPLAY_NAME = "遥控器"` |
+| `xiaomi_button_driver.py` | 请先唤醒并连接所选小米遥控器 | 请先唤醒并连接所选遥控器 |
+
+**为什么没有删除全部带 `xiaomi` 字样的代码**
+
+`xiaomi_input_reports.py` 虽然命名带小米，但在打包版里由 `app.py` 的 `if getattr(sys, "frozen", False)` 分支当作通用 HID 映射与状态模块导入；它又依赖 `device_profile.BUTTON_USAGE_IDS`。删掉这两个文件会连带破坏谷歌遥控器的按键链路。所以本次只裁掉**用户可见的设备支持**，不动内部标识符。
+
+`ButtonsPage.qml` 的「增强按键」区块原本就带 `visible: SettingsController.isRc003Device` 条件，小米档案移除后该条件恒为假，区块自动隐藏，无需删除代码。
+
+### 变更 — 在线更新关闭
+
+上游每天检查一次 GitHub Releases 并允许下载更新包。对自用改版有害：上游版本号（1.0.146）永远高于本地（1.0.1），会持续提示“有新版本”，用户一旦安装，本地改造被整体覆盖。
+
+- `application_update.py`：新增 `ONLINE_UPDATE_ENABLED = False`；仓库坐标改为记录来源；`claim_daily_update_check()` 首行短路返回 `False`，不写时间戳、不发请求
+- `settings_updates.py`：新增 `UPDATE_DISABLED_TEXT` 常量；`_start_application_update_check()` 首行短路，界面提示「MH-mic 自用改版不提供在线更新，升级请重新构建本地版本。」
+
+### 变更 — 构建形态改为 pyc
+
+上游用 Cython 把业务模块编译成 `.pyd`。本版改为全部 `.pyc` 打进 PYZ：
+
+- `.pyd` 绑定 cp312 + win_amd64，改一行就得重编，调试丢失行号；
+- 源码本就以 GPL-3.0 公开，pyd 保不了密；
+- 性能瓶颈在蓝牙、窗口注入、Qt 渲染等 IO，编译成机器码无收益。
+
+验证方式：产物 `程序文件\ovb_rc003\` 只有一个 `VERSION` 文件，54 个 `.pyd` 全部是标准库 C 扩展（`_asyncio`、`_ssl`、`_ctypes` 等）。
+
+### 移除 — Frida gadget 资产
+
+删除本地 `frida_assets/frida-gadget-17.15.3-windows-x86_64.dll.xz`（6.77 MB）。上游在 `native_inventory.RETIRED_INPUT_MODULES` 里已把整套 Frida 注入模块列为 retired（仅作为历史测试夹具保留，不属于发行依赖图），打包版按键走 BLE/ATVV，不加载 Frida。上游 `fetch-frida-gadget.ps1` 保留，需要时可重新拉取。
+
+### 新增 — 仓库与文档
+
+- 私有仓库 `vikingcabin/MH-mic`，从 1.0.146 源码初始化（不是公开 Fork）
+- 本 `README.md` 与 `CHANGELOG.md`
+- `.gitattributes` 增加 `apps/windows/rc003/build/third_party/** -text`，防止换行规范化破坏驱动包哈希
+- 第三方必需资产（VB-Cable 驱动包、quarbor 键盘驱动）入库，字节级保持厂商原样
+
+---
+
+### 升级注意
+
+- 本版**不复用**上游发行版目录，全部产物在 `D:\MH-MIC\MH-mic 1.0.1\`。
+- 配置文件仍在 `%LOCALAPPDATA%\RemoteMic\RC003\`（沿用上游路径，避免丢失已有设置）。当前配置里 `profile` 已是 `chromecast-remote`，无需迁移。
+- 如曾用小米遥控器，其设备档案已被移除，按键映射需重新在「按键」页配置。
+
+### 未采纳的方案（记录以免重复踩坑）
+
+| 方案 | 不采纳原因 |
+|---|---|
+| 清理 Chatterfly 旧版组件 6761/6945、重装 7071 | 与故障无关，重装后仍然只能拉起一次 |
+| 把按键模式从「按住型」改为「开关型」 | 同上，不解决根因 |
+| 改用本地语音模型（千问 0.6B / SenseVoice） | 能转写，但文字无法自动进入输入框，必须手动复制粘贴，不可日常使用 |
+| 从 GitHub 主页 Download ZIP 取源码 | 默认分支 main 停留在 1.0.111，与发行版 1.0.146 不是同一份代码；必须从 release 的 tag 取 |
+| 用公开 Fork 做私有改版 | GitHub Fork 必然公开，会挂在上游 fork 列表上；正确做法是下载源码后在自己的私有仓库重新 init |

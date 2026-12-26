@@ -332,16 +332,16 @@ public static class RemoteMicReportChild {
 function Run-Application {
     $r=[ordered]@{ state='running'; phase='locate_application' }; Save-Step $r
     $folder=[IO.Path]::GetDirectoryName($env:REMOTE_MIC_REPORT_SELF)
-    $local=@(Get-ChildItem -LiteralPath $folder -Filter '*.exe' -File | Where-Object Name -like '无线麦 win版 *' | ForEach-Object FullName)
+    $local=@(Get-ChildItem -LiteralPath $folder -Filter '*.exe' -File | Where-Object Name -like 'MH-mic *' | ForEach-Object FullName)
     $paths=@($local)
-    foreach ($process in @(Get-Process -Name '无线麦 win版 *' -ErrorAction SilentlyContinue)) {
+    foreach ($process in @(Get-Process -Name 'MH-mic *' -ErrorAction SilentlyContinue)) {
         try { $paths += $process.MainModule.FileName } catch { }
     }
     $valid=@()
     foreach ($path in @($paths | Select-Object -Unique)) {
         try {
             $info=[Diagnostics.FileVersionInfo]::GetVersionInfo($path)
-            if ($info.ProductName -eq '无线麦 win版' -and $info.ProductVersion -match '^1\.0\.(102|103)(?:-candidate\.\d+)?$') {
+            if ($info.ProductName -eq 'MH-mic' -and $info.ProductVersion -match '^1\.0\.(102|103)(?:-candidate\.\d+)?$') {
                 $valid += [pscustomobject]@{ path=$path; version=$info.ProductVersion }
             }
         } catch { }
@@ -591,7 +591,7 @@ function Run-Context {
     $session=[Diagnostics.Process]::GetCurrentProcess().SessionId
     $collector=[RemoteMicReportChild]::Inspect([uint32]$PID)
     $r.collector=[ordered]@{ session=$session; elevated=if ($collector.elevationKnown) {$collector.elevated} else {$null}; elevation_error=$collector.elevationError }
-    $processes=@(Get-CimInstance Win32_Process -Filter "Name LIKE '无线麦 win版 %.exe'" -OperationTimeoutSec 5 |
+    $processes=@(Get-CimInstance Win32_Process -Filter "Name LIKE 'MH-mic %.exe'" -OperationTimeoutSec 5 |
         Where-Object SessionId -eq $session)
     $windows=@()
     foreach ($process in $processes) {
@@ -604,7 +604,7 @@ function Run-Context {
         $entry.role=if ($entry.known_flags -contains '--list-remote-devices') {'scan_child'} elseif ($arguments -match '\s--(?:diagnose-|preflight-|chromecast-|probe-|request-exit|install-hid|uninstall-hid|capture-)') {'other_worker'} else {'desktop'}
         try {
             $info=[Diagnostics.FileVersionInfo]::GetVersionInfo($process.ExecutablePath)
-            if ($info.ProductName -ne '无线麦 win版' -or $info.ProductVersion -notmatch '^1\.0\.(102|103)(?:-candidate\.\d+)?$') { continue }
+            if ($info.ProductName -ne 'MH-mic' -or $info.ProductVersion -notmatch '^1\.0\.(102|103)(?:-candidate\.\d+)?$') { continue }
             $entry.version=$info.ProductVersion
         } catch { $entry.version_state='unavailable'; $entry.version_errors=@(Safe-Error $_.Exception) }
         $context=[RemoteMicReportChild]::Inspect([uint32]$process.ProcessId)
@@ -637,7 +637,7 @@ function Run-Context {
         foreach ($event in $events) {
             $xml=[xml]$event.ToXml(); $fields=@{}
             foreach ($node in $xml.Event.EventData.Data) { $fields[[string]$node.Name]=[string]$node.'#text' }
-            if ([IO.Path]::GetFileName([string]$fields.AppName) -notmatch '^无线麦 win版 1\.0\.(102|103).*\.exe$') { continue }
+            if ([IO.Path]::GetFileName([string]$fields.AppName) -notmatch '^MH-mic 1\.0\.(102|103).*\.exe$') { continue }
             $row=[ordered]@{ time=$event.TimeCreated.ToString('o'); event=1000 }
             foreach ($key in @('ExceptionCode','FaultingOffset','ProcessId')) { if ($fields[$key] -match '^(?:0x)?[0-9a-fA-F]{1,16}$') { $row[$key]=$fields[$key] } }
             $module=[IO.Path]::GetFileName([string]$fields.ModuleName)
@@ -694,7 +694,7 @@ if ((Get-FileHash -LiteralPath (Join-Path $script:ReportTools 'py-spy.exe') -Alg
     Write-Host '诊断组件校验失败，请重新完整解压诊断工具。' -ForegroundColor Red
     exit 3
 }
-Write-Host '请保持出问题的无线麦和“选择设备”窗口打开，预计需要 1～3 分钟。'
+Write-Host '请保持出问题的MH-mic和“选择设备”窗口打开，预计需要 1～3 分钟。'
 Write-Host '工具不更改蓝牙、驱动或软件设置，不会自动上传。'
 Write-Host '故障快照可能含用户路径和内存内容，生成的 ZIP 请只私下发给开发者。' -ForegroundColor Yellow
 $self=$env:REMOTE_MIC_REPORT_SELF
@@ -710,7 +710,7 @@ $exported=$false
 try {
     Initialize-ReportNative
     foreach ($step in @('system','context','winrt','application')) {
-        Write-Host ('正在检查：'+(@{system='系统和蓝牙驱动';context='主程序现场、同期日志和系统错误';winrt='Windows 独立读取配对设备';application='无线麦现有程序的设备读取'})[$step])
+        Write-Host ('正在检查：'+(@{system='系统和蓝牙驱动';context='主程序现场、同期日志和系统错误';winrt='Windows 独立读取配对设备';application='MH-mic现有程序的设备读取'})[$step])
         $start=New-Object Diagnostics.ProcessStartInfo
         $start.FileName=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $start.Arguments='-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$worker+'"'
@@ -724,7 +724,7 @@ try {
                 $timer=[Diagnostics.Stopwatch]::StartNew();$announced=$false;$finished=$false
                 while($timer.ElapsedMilliseconds -lt $limit) {
                     if(-not $announced -and (Test-Path -LiteralPath (Join-Path $work 'live-watch.ready'))) {
-                        Write-Host '现在请在无线麦“选择设备”窗口点一次“刷新”，随后等待工具完成。' -ForegroundColor Cyan
+                        Write-Host '现在请在MH-mic“选择设备”窗口点一次“刷新”，随后等待工具完成。' -ForegroundColor Cyan
                         $announced=$true
                     }
                     if($process.WaitForExit(200)){$finished=$true;break}
@@ -766,15 +766,15 @@ try {
     $report.capture_state=if(@($artifactRows | Where-Object kind -eq 'stack').Count){'stacks_captured'}elseif(@($artifactRows | Where-Object kind -eq 'minidump').Count){'dump_only'}else{'no_stalled_process_captured'}
     $report.privacy='Private diagnostic ZIP: scan-process stacks/dumps can include user paths and process memory. No automatic upload.'
     $desktop=[Environment]::GetFolderPath('Desktop')
-    $destination=Join-Path $desktop ('无线麦设备读取诊断-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)+'.zip')
+    $destination=Join-Path $desktop ('MH-mic设备读取诊断-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)+'.zip')
     $export=Join-Path $work 'export';[IO.Directory]::CreateDirectory($export) | Out-Null
     $labels=@{success='成功';failed='失败';timeout='超时';skipped='未检测';collector_failed='采集失败';no_result='没有返回记录';invalid_result='返回结果格式异常';running='采集未完成'}
     $native=$report.sections.winrt; $app=$report.sections.application
-    $text=@('无线麦设备读取诊断报告','请把本报告所在的完整 ZIP 私下发送给开发者，不要上传公开平台。',
+    $text=@('MH-mic设备读取诊断报告','请把本报告所在的完整 ZIP 私下发送给开发者，不要上传公开平台。',
         '本报告只检查设备列表读取，不代表按键和语音已验证。',
-        ('Windows 独立读取：'+$labels[[string]$native.state]),('无线麦程序读取：'+$labels[[string]$app.state]))
+        ('Windows 独立读取：'+$labels[[string]$native.state]),('MH-mic程序读取：'+$labels[[string]$app.state]))
     $live=$report.sections.context
-    if ($null -ne $live.running_desktop_count) { $text+=('正在运行的无线麦主界面：'+$live.running_desktop_count) }
+    if ($null -ne $live.running_desktop_count) { $text+=('正在运行的MH-mic主界面：'+$live.running_desktop_count) }
     if ($null -ne $live.recent_logs) { $text+=('已附带最近的原程序读取记录：'+$live.recent_logs.records.Count+' 条') }
     if ($app.reason -in @('application_not_found','multiple_applications')) {
         $text+='程序项未完成：请仅打开要检查的 .102/.103，或将脚本放在其 EXE 旁重新双击。'

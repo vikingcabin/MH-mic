@@ -417,7 +417,7 @@ def _save_voice_preference(ui, key, value, label):
             config.config_path(ui._config_root), updated
         )
     except config.ConfigTransactionError:
-        ui._set_error_message("语音设置保存失败，无法确认原设置是否恢复，请重新打开无线麦核对。", ui._VOICE_PAGE_INDEX)
+        ui._set_error_message("语音设置保存失败，无法确认原设置是否恢复，请重新打开MH-mic核对。", ui._VOICE_PAGE_INDEX)
         return False
     except (OSError, ValueError, config.ConfigPrivacyError) as exc:
         logging_setup.get_logger(ui._config_root).warning(
@@ -452,7 +452,7 @@ def set_remote_recording_preferences(ui, mode_index: int, limit_index: int) -> N
         saved = config.save_config_and_load(config.config_path(ui._config_root), updated)
     except Exception as exc:
         ui._set_status_message("", ui._VOICE_PAGE_INDEX)
-        message = ("录音模式保存失败，无法确认原设置是否恢复，请重新打开无线麦核对。"
+        message = ("录音模式保存失败，无法确认原设置是否恢复，请重新打开MH-mic核对。"
                    if isinstance(exc, config.ConfigTransactionError)
                    else "录音模式保存失败，原设置已保留。")
         ui._set_error_message(message, ui._VOICE_PAGE_INDEX)

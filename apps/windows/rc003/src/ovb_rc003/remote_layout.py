@@ -144,17 +144,17 @@ CHROMECAST_CONSUMER_USAGES = {
 }
 
 
-def button_order(profile: str = "xiaomi-rc003") -> Tuple[str, ...]:
+def button_order(profile: str = "chromecast-remote") -> Tuple[str, ...]:
     if profile == "chromecast-remote":
         return tuple(item.button_id for item in CHROMECAST_HOTSPOTS)
     return BUTTON_ORDER
 
 
-def display_names(profile: str = "xiaomi-rc003") -> Dict[str, str]:
+def display_names(profile: str = "chromecast-remote") -> Dict[str, str]:
     return CHROMECAST_DISPLAY_NAMES if profile == "chromecast-remote" else BUTTON_DISPLAY_NAMES
 
 
-def default_actions(profile: str = "xiaomi-rc003") -> dict:
+def default_actions(profile: str = "chromecast-remote") -> dict:
     from . import key_mapping
     defaults = key_mapping.default_button_actions()
     if profile != "chromecast-remote":
@@ -165,7 +165,7 @@ def default_actions(profile: str = "xiaomi-rc003") -> dict:
     return result
 
 
-def hotspot_for(button_id: str, profile: str = "xiaomi-rc003") -> Optional[ButtonHotspot]:
+def hotspot_for(button_id: str, profile: str = "chromecast-remote") -> Optional[ButtonHotspot]:
     if profile == "chromecast-remote":
         return next((item for item in CHROMECAST_HOTSPOTS if item.button_id == button_id), None)
     return BUTTON_HOTSPOTS_BY_ID.get(button_id)

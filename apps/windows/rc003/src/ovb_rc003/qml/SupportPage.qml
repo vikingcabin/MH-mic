@@ -350,7 +350,7 @@ Item {
                         objectName: "starProjectLine"
                         target: "https://github.com/ZSTDJan/windows-remote-mic-app"
                         linkTitle: qsTr("GitHub 为项目点亮免费的★")
-                        text: qsTr("本软件完全免费。如果无线麦帮到了你，欢迎在 <a href='%1'>%2</a>，谢谢！").arg(target).arg(linkTitle)
+                        text: qsTr("本软件完全免费。如果MH-mic帮到了你，欢迎在 <a href='%1'>%2</a>，谢谢！").arg(target).arg(linkTitle)
                         KeyNavigation.tab: shixuLine
                     }
                     NumberLabel { text: "2." }
@@ -394,7 +394,7 @@ Item {
                 visible: SettingsController.standaloneDistribution
                 tokens: root.tokens
                 Layout.alignment: Qt.AlignRight
-                text: qsTr("卸载无线麦")
+                text: qsTr("卸载MH-mic")
                 danger: true
                 KeyNavigation.tab: root.tabTarget
                 onClicked: SettingsController.requestUninstall()

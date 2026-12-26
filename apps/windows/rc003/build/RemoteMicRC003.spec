@@ -67,7 +67,9 @@ DEVICE_PROFILES_DIR = REPO_ROOT / "device-profiles"
 # offline on the end-user machine.
 VB_CABLE_BUNDLE_ZIP = RC003_ROOT / "build" / "third_party" / "VBCABLE_Driver_Pack45.zip"
 VERSION_FILE = SRC_ROOT / "ovb_rc003" / "VERSION"
-HID_HELPER_NAME = "RemoteMicRC003HidHelper"
+# 与 product_identity.HID_HELPER_EXECUTABLE_NAME 保持一致；
+# 此处位于 product_identity 导入之前，故直接写死同一值。
+HID_HELPER_NAME = "MH-micHelper"
 
 if not VERSION_FILE.is_file():
     raise SystemExit(f"required application version file is missing: {VERSION_FILE}")
@@ -541,5 +543,5 @@ coll = COLLECT(
     quarbor_data,
     strip=False,
     upx=False,
-    name="RemoteMicRC003",
+    name=MAIN_EXECUTABLE_STEM,
 )

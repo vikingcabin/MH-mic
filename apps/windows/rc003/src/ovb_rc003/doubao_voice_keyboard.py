@@ -291,7 +291,7 @@ class Session(_KeyboardProcess):
             raise KeyboardStartError("shortcut_unsupported", str(exc)) from exc
         if (source == config.VOICE_HOTKEY_SOURCE_MANUAL and detected.ok
                 and not hotkeys.doubao_shortcuts_match(self.shortcut, detected.hotkey)):
-            raise KeyboardStartError("shortcut_mismatch", "无线麦手动快捷键和豆包设置不一致")
+            raise KeyboardStartError("shortcut_mismatch", "MH-mic手动快捷键和豆包设置不一致")
         self.chord_keys = modifiers, trigger
         self.shortcut_read = detected.ok
         self.arguments = [mode, self.shortcut, str(target.hwnd), str(target.focus_hwnd),

@@ -1498,7 +1498,7 @@ Item {
                     titleText: qsTr("增强按键")
                     descriptionText: SettingsController.xiaomiButtonDriverBusy
                         ? qsTr("正在切换按键驱动…")
-                        : !SettingsController.activeRemoteKey ? qsTr("请先在设备页选择小米遥控器")
+                        : !SettingsController.activeRemoteKey ? qsTr("请先在设备页选择遥控器")
                         : !SettingsController.xiaomiButtonDriverAvailable ? qsTr("请连接遥控器后再切换")
                         : SettingsController.xiaomiEnhancedKeys ? qsTr("返回、音量加、音量减")
                         : qsTr("使用系统基础按键，开启后可自定义映射")

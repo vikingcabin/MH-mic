@@ -145,7 +145,7 @@ APPLICATION_HANDOFF_REJECTED_EXIT_NOTICE = (
 
 def _print_help() -> None:
     print(
-        f"{product_identity.DISPLAY_NAME} - 小米遥控器2 Pro Windows 客户端 "
+        f"{product_identity.DISPLAY_NAME} - Windows 遥控器语音与按键客户端 "
         f"{__version__}"
     )
     print("Partially real-device verified - see this package's README.md and TESTING.md.")
@@ -538,7 +538,7 @@ def _handoff_previous_application(
         handoff_guard.__enter__()
     except single_instance.DuplicateInstanceError:
         single_instance.show_bridge_startup_blocked_notice(
-            "正在切换无线麦版本，请稍候。\n\n"
+            "正在切换MH-mic版本，请稍候。\n\n"
             "如果一直没有完成，请从旧版通知区域选择“完全退出”。"
         )
         return False
@@ -1061,7 +1061,7 @@ def _migrate_legacy_bridge_before_desktop_start() -> bool:
     single_instance.show_bridge_startup_blocked_notice(
         "旧版遥控器服务仍在运行，当前版本没有打开。\n\n"
         "请从旧版通知区域选择“完全退出”；看不到图标时，"
-        "请在任务管理器结束旧版无线麦后重试。"
+        "请在任务管理器结束旧版MH-mic后重试。"
     )
     raise SystemExit(LEGACY_BRIDGE_STARTUP_BLOCKED_EXIT_CODE)
 
@@ -1082,7 +1082,7 @@ def _run_settings(
             elevated = hid_elevation_windows.query_process_elevated()
         except Exception:  # noqa: BLE001 - the desktop startup must fail closed
             single_instance.show_bridge_startup_blocked_notice(
-                "无法确认无线麦当前的权限状态。\n\n"
+                "无法确认MH-mic当前的权限状态。\n\n"
                 "请关闭程序后重新打开。"
             )
             raise SystemExit(DESKTOP_PERMISSION_UNAVAILABLE_EXIT_CODE)
@@ -1099,7 +1099,7 @@ def _run_settings(
         if maintenance_active:
             if not start_hidden:
                 single_instance.show_bridge_startup_blocked_notice(
-                    "无线麦正在安装或卸载。完成后再打开。"
+                    "MH-mic正在安装或卸载。完成后再打开。"
                 )
             raise SystemExit(INSTALLER_MAINTENANCE_ACTIVE_EXIT_CODE)
         if not elevated:
@@ -1113,7 +1113,7 @@ def _run_settings(
             except OSError:
                 if not start_hidden:
                     single_instance.show_bridge_startup_blocked_notice(
-                        "无线麦需要 Windows 管理员授权。请重新打开并在 Windows 提示中选择“是”。"
+                        "MH-mic需要 Windows 管理员授权。请重新打开并在 Windows 提示中选择“是”。"
                     )
                 raise SystemExit(DESKTOP_PERMISSION_UNAVAILABLE_EXIT_CODE) from None
             return
@@ -1175,7 +1175,7 @@ def _run_settings(
                 except single_instance.DuplicateInstanceError:
                     single_instance.activate_existing_settings_window()
                     single_instance.show_bridge_startup_blocked_notice(
-                        "旧版退出后，另一个无线麦副本先取得了运行权。"
+                        "旧版退出后，另一个MH-mic副本先取得了运行权。"
                         "当前副本没有继续启动，请使用已经打开的窗口。"
                     )
     except single_instance.DuplicateInstanceError:
@@ -1206,7 +1206,7 @@ def _run_isolated_settings() -> None:
             settings_ui.main(start_bridge=False)
     except single_instance.DuplicateInstanceError:
         single_instance.show_bridge_startup_blocked_notice(
-            "隔离测试没有启动。请先从通知区域完全退出正在运行的无线麦，再打开测试版。"
+            "隔离测试没有启动。请先从通知区域完全退出正在运行的MH-mic，再打开测试版。"
         )
         raise SystemExit(single_instance.DUPLICATE_INSTANCE_EXIT_CODE)
     except Exception as exc:

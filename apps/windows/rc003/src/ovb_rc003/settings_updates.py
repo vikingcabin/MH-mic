@@ -16,6 +16,9 @@ from . import (
 )
 from .settings_operations import _driver_action_active_event, _vb_cable_test_active_event
 
+# MH-mic 自用改版：在线更新整体关闭，此文案用于替换「正在检查更新」。
+UPDATE_DISABLED_TEXT = "MH-mic 自用改版不提供在线更新，升级请重新构建本地版本。"
+
 
 def connect_signals(ui) -> None:
     ui._applicationUpdateCheckReady.connect(
@@ -268,6 +271,17 @@ def show_application_update(ui) -> bool:
 
 
 def _start_application_update_check(ui, *, silent: bool) -> bool:
+    if not application_update.ONLINE_UPDATE_ENABLED:
+        # MH-mic 自用改版不连任何更新源，直接给出说明而不是发起网络请求。
+        ui._application_update_available = False
+        ui._application_update_state = "idle"
+        ui._application_update_busy = False
+        ui._application_update_check_busy = False
+        ui._application_update_message = UPDATE_DISABLED_TEXT
+        if not silent:
+            ui._set_status_message(UPDATE_DISABLED_TEXT, ui._DEVICE_PAGE_INDEX)
+        ui.applicationUpdateChanged.emit()
+        return False
     if (
         ui._application_update_check_busy
         or ui._application_update_download_busy
@@ -535,7 +549,7 @@ def on_application_update_download_ready(ui, payload: object) -> None:
         return
     if result.package_kind is application_update.PackageKind.INSTALLER:
         ui._application_update_message = (
-            "更新包已保存到桌面并通过校验。请先完全退出无线麦，再在文件夹中"
+            "更新包已保存到桌面并通过校验。请先完全退出MH-mic，再在文件夹中"
             "手动运行安装器；程序不会自动安装。"
         )
     else:

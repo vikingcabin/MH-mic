@@ -66,7 +66,7 @@ def _source_resource_root() -> Path:
     return module_path.parents[5]
 
 
-def _candidate_paths(profile: str = "xiaomi-rc003") -> Iterator[Path]:
+def _candidate_paths(profile: str = "chromecast-remote") -> Iterator[Path]:
     filename = "Chromecast-remote-photo.png" if profile == "chromecast-remote" else _PHOTO_FILENAME
     frozen_root = getattr(sys, "_MEIPASS", None)
     if frozen_root:
@@ -82,7 +82,7 @@ def _candidate_paths(profile: str = "xiaomi-rc003") -> Iterator[Path]:
     yield _source_resource_root() / "Resources" / filename
 
 
-def find_remote_photo(profile: str = "xiaomi-rc003") -> Optional[Path]:
+def find_remote_photo(profile: str = "chromecast-remote") -> Optional[Path]:
     for candidate in _candidate_paths(profile):
         if candidate.is_file():
             return candidate

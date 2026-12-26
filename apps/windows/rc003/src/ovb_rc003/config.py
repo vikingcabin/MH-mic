@@ -178,7 +178,7 @@ def default_config() -> Dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         # Existing installations predate multi-device selection and must
         # continue to open as RC003 rather than silently switching behavior.
-        "selected_device_profile": "xiaomi-rc003",
+        "selected_device_profile": "chromecast-remote",
         # RC003's upstream decoder applies a 10 dB speech gain before the
         # 16 kHz PCM is sent to the virtual microphone.
         "gain_db": 10.0,
@@ -731,7 +731,7 @@ def _normalize_desktop_behavior(config: Dict[str, Any]) -> None:
     config["schema_version"] = SCHEMA_VERSION
 
 
-def default_key_bindings(profile: str = "xiaomi-rc003") -> Dict[str, Any]:
+def default_key_bindings(profile: str = "chromecast-remote") -> Dict[str, Any]:
     # Imported lazily to avoid a hard import-order dependency between the two
     # modules at package-load time.
     from . import key_mapping, remote_layout
@@ -1025,7 +1025,7 @@ def _normalize_physical_bindings(bindings: Dict[str, Any]) -> None:
     }
 
 
-def _normalize_display_notes(bindings: Dict[str, Any], profile: str = "xiaomi-rc003") -> None:
+def _normalize_display_notes(bindings: Dict[str, Any], profile: str = "chromecast-remote") -> None:
     """Keep optional display-only labels separate from executable actions."""
 
     from . import device_profile, key_mapping, remote_layout
@@ -1135,7 +1135,7 @@ def _switch_remote_settings(config_file, bindings_file, selection, allow_legacy_
     stored = _read_settings_document(config_file) or {}
     if (expected_selection is not None
             and remote_selection.normalize(stored.get(remote_selection.KEY)) != expected_selection):
-        raise remote_settings.RemoteSettingsError("设备列表已更改，请重新打开无线麦后再保存。")
+        raise remote_settings.RemoteSettingsError("设备列表已更改，请重新打开MH-mic后再保存。")
     stored_bindings = _read_settings_document(bindings_file) or {}
     legacy_config, legacy_bindings = _saved_unassigned_remote_settings(stored, stored_bindings)
     if restore_unassigned and not (legacy_config or legacy_bindings):
@@ -1228,7 +1228,7 @@ def _check_settings_revision(candidate, latest, fields, active) -> None:
     expected = candidate.get(_SETTINGS_REVISION)
     if expected is not None and expected != _settings_revision(latest, fields, active):
         from .remote_settings import RemoteSettingsError
-        raise RemoteSettingsError("设置已被更新，请重新打开无线麦后再保存。")
+        raise RemoteSettingsError("设置已被更新，请重新打开MH-mic后再保存。")
 
 
 @contextmanager
@@ -1394,7 +1394,7 @@ def _without_runtime_only_keys(data: Dict[str, Any]) -> Dict[str, Any]:
 
 def _assert_settings_writable(data: dict) -> None:
     if data.get(RUNTIME_READ_ONLY_KEY):
-        raise ConfigReadOnlyError("配置读取异常，原文件已保留；修复后请重新打开无线麦。")
+        raise ConfigReadOnlyError("配置读取异常，原文件已保留；修复后请重新打开MH-mic。")
 
 
 def _save_bytes_atomic(path: Path, content: bytes) -> None:

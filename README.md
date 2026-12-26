@@ -1,3 +1,241 @@
-# 无线麦 1.0.146 正式版源码
+# MH-mic
 
-[使用与构建说明](apps/windows/rc003/README.md) · [许可](LICENSE.md) · [对应的第三方源码](THIRD_PARTY_SOURCE.md)
+把 **谷歌 Chromecast 遥控器（Chromecast Voice Remote）** 变成 Windows 上的无线麦克风与可编程按键设备的桌面工具。
+
+遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
+
+**当前版本：1.0.1** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+
+---
+
+## 一、这个项目从哪来
+
+本仓库是**个人自用改版**，地基来自 [ZSTDJan/windows-remote-mic-app](https://github.com/ZSTDJan/windows-remote-mic-app) 的 **v1.0.146**。
+
+必须把话说清楚：这个项目 99% 的硬骨头是原作者啃完的——WinRT 蓝牙低功耗（BLE, Bluetooth Low Energy）连接管理、ATVV（Android TV Voice over BLE）语音协议的握手与压缩音频解码、HID（Human Interface Device）按键接收与映射、Qt Quick 设置界面、VB-Cable 虚拟声卡集成、PyInstaller 打包链路。我们只是在自己的使用习惯上做了定向改造，**没有一行是从零开始的核心协议实现**。
+
+因此：
+
+- `LICENSE.md`（GPL-3.0）与原作者版权声明原样保留，不做任何删改；
+- 内部模块命名（`ovb_rc003`、`RC003App` 等）保持不动——RC003 是上游项目的设备代号，整套代码的导入路径、构建脚本、测试都建立在这个名字上，改名只会制造风险，不会带来任何用户可见的收益；
+- 上游的技术文档 `apps/windows/rc003/README.md` 一并保留，作为协议与实现细节的参考。
+
+---
+
+## 二、为什么要有这个改版
+
+起因很具体：**Chatterfly（腾讯的 AI 语音助手）配合遥控器唤起语音输入，只能成功一次。**
+
+第一次按键正常，说完话能出字；从第二次开始彻底拉不起来，日志里连一行拒绝记录都不留。换成本地语音模型（千问 0.6B / SenseVoice）能转写，但转完的文字进不了输入框，每次都要手动复制——这不是能日常用的形态。
+
+排查下来是上游 `chatterfly_control_windows.py` 里的三处逻辑缺陷，详见 [`CHANGELOG.md`](CHANGELOG.md) 的 1.0.1 条目。修完之后连按三次、三次都正常，这件事才算真正解决。
+
+---
+
+## 三、和上游的差异一览
+
+| 维度 | 上游 v1.0.146 | MH-mic 1.0.1 |
+|---|---|---|
+| 产品名 | 无线麦 win版 | **MH-mic** |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.1.exe` |
+| 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
+| 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
+| 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**（避免把用户引去下载上游包覆盖本地改版） |
+| Chatterfly 联动 | 只能成功一次 | **可重复使用** |
+| 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.1\` |
+
+---
+
+## 四、1.0.1 做了什么
+
+### 1. 产品身份改造
+
+`product_identity.py` 是全套命名的唯一真相源（single source of truth）：Python、PyInstaller spec、PowerShell 脚本都从这里取值，保证窗口标题、进程名、目录名、PE 版本资源永远一致。
+
+| 常量 | 改前 | 改后 |
+|---|---|---|
+| `DISPLAY_NAME` | `无线麦` | `MH-mic` |
+| `WINDOWS_EDITION_NAME` | `win版` | `""`（不再区分版式后缀） |
+| `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
+| `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
+| `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
+| `VERSION` | `1.0.146` | `1.0.1` |
+
+`LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
+
+全仓库共 **29 个文件、128 处**“无线麦”文案被替换为 `MH-mic`，涵盖 Qt 界面（`main.qml`、`TutorialPage.qml`、`SupportPage.qml`、`DevicePage.qml`）、错误提示、日志压缩包命名、安装脚本与便携版说明。
+
+### 2. 设备支持裁剪为仅谷歌遥控器
+
+**移除的**：`device-profiles/xiaomi-rc003.json`（小米遥控器 2 Pro 设备档案），以及所有把小米当作默认设备的逻辑。
+
+**保留的**：`device-profiles/chromecast-remote.json`（谷歌），以及 `device-profiles/dji-mic-2.json`（DJI Mic 2，它是 USB/蓝牙音频麦克风，不属于遥控器，不在本次裁剪范围内）。
+
+默认设备档案从 `xiaomi-rc003` 改为 `chromecast-remote`，涉及 `config.py`（默认配置、`default_key_bindings`、`_normalize_display_notes`）、`remote_layout.py`（按键顺序、显示名、默认动作、热点坐标）、`settings_ui.py`、`resources.py`（遥控器照片查找）共 **10 处**默认参数。
+
+**为什么没有删掉所有带“xiaomi”字样的代码**：`xiaomi_input_reports.py` 虽然名字带小米，但在打包版里被 `app.py` 当作通用 HID 映射与状态模块导入（`if getattr(sys, "frozen", False)` 分支），`device_profile.py` 的 `BUTTON_USAGE_IDS` 又被它依赖。删这两个文件会连带炸掉谷歌遥控器的按键链路。正确做法是只裁掉**用户可见的设备支持**，而不是去改内部标识符。
+
+界面上的“增强按键”（为小米安装自定义 HID 驱动以获取返回/音量键）区块，本来就带有 `visible: SettingsController.isRc003Device` 条件；小米档案移除后该条件恒为假，区块自动不再出现，代码无需删除。
+
+### 3. 在线更新关闭
+
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.1），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+
+处理方式：
+
+- `application_update.py` 新增 `ONLINE_UPDATE_ENABLED = False`，仓库坐标改为记录来源用途；
+- `claim_daily_update_check()` 首行短路，直接返回 `False`，不再写时间戳、不发网络请求；
+- `settings_updates._start_application_update_check()` 首行短路，界面提示「MH-mic 自用改版不提供在线更新，升级请重新构建本地版本。」
+
+### 4. Chatterfly 语音输入只能拉起一次的修复
+
+三处改动（完整原理与验证过程见 `CHANGELOG.md`）：
+
+1. `STOP_SECONDS` 由 `3.0` 降为 `1.0`；
+2. `start()` 里的可见性预检由「发现已有会话就拒绝启动」改为「先发一次 stop 清场再继续」；
+3. `_monitor()` 的 `cleanup_pending` 分支补上 `release = True`，让 `target` 在会话收尾后真正释放。
+
+### 5. 构建形态：pyc 而非 pyd
+
+上游用 Cython 把 156 个业务模块编译成 `.pyd` 做源码保护。对本项目没有意义：源码本来就以 GPL-3.0 公开，pyd 保不了密；`.pyd` 绑定 cp312 + win_amd64，改一行就得重新编译、调试丢行号，而性能瓶颈全在蓝牙、窗口注入、Qt 渲染这些 IO 上，编译成机器码并不会更快。
+
+现在业务代码全部以 `.pyc` 打进 PYZ。判断方法：产物里 `程序文件\ovb_rc003\` 只有一个 `VERSION` 文件，其余 54 个 `.pyd` 全部是 `_asyncio`、`_ssl`、`_ctypes` 这类 Python 标准库自带的 C 扩展。
+
+---
+
+## 五、技术架构
+
+```
+遥控器（BLE）
+   │
+   ├─ ATVV 语音通道 ──→ WinRT GATT ──→ ADPCM 解码 ──→ VB-Cable（虚拟声卡）
+   │                                                        │
+   │                                                        ↓
+   │                                              Chatterfly 等语音程序
+   │                                                        │
+   │                                              ← 识别结果写回焦点输入框
+   │
+   └─ HID 按键通道 ──→ Raw Input / ATT 报告 ──→ 按键映射 ──→ 模拟按键
+                                                              │
+                                                              ↓
+                                                   唤起语音程序 / 执行动作
+```
+
+关键模块：
+
+| 模块 | 职责 |
+|---|---|
+| `ble_transport_winrt.py` | WinRT BLE 连接、GATT 服务发现、ATVV 握手 |
+| `bridge_input_sources.py` | 按键来源统一抽象（HID 报告 / Raw Input / ATT） |
+| `chatterfly_control_windows.py` | 通过 `WM_COPYDATA (0x4A)` 向 Chatterfly 语音组件发 start/stop |
+| `vb_cable_bundle.py` | VB-Cable 驱动包的哈希校验、解压、UAC 提权安装 |
+| `product_identity.py` | 产品命名与版本的唯一真相源 |
+| `device_catalog.py` | `device-profiles/*.json` 的严格加载器（展示元数据，不是驱动注册表） |
+| `qt_settings_app.py` | Qt Quick 设置界面与 QML 桥接 |
+
+语音唤起快捷键默认 `Right Alt + 0`，可与 Chatterfly 或任意输入法对齐。
+
+---
+
+## 六、目录结构
+
+```
+.
+├── README.md                  ← 本文件
+├── CHANGELOG.md               ← 版本改动记录
+├── LICENSE.md                 ← GPL-3.0（上游原样保留）
+├── COPYRIGHT.md               ← 版权声明（上游原样保留）
+├── THIRD_PARTY_*.md           ← 第三方组件声明与来源
+├── device-profiles/           ← 设备档案（chromecast-remote / dji-mic-2）
+└── apps/windows/rc003/
+    ├── README.md              ← 上游技术文档（保留）
+    ├── build/
+    │   ├── RemoteMicRC003.spec        ← PyInstaller 打包配置
+    │   ├── fetch-vb-cable.ps1         ← 拉取 VB-Cable 驱动包（构建必需）
+    │   ├── fetch-frida-gadget.ps1     ← 拉取 Frida gadget（已 retired，构建不用）
+    │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
+    │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
+    └── src/ovb_rc003/
+        ├── VERSION                    ← 版本号（1.0.1）
+        ├── product_identity.py        ← 命名与版本真相源
+        ├── qml/                       ← 42 个 Qt Quick 界面文件
+        └── *.py                       ← 业务模块（193 个）
+```
+
+---
+
+## 七、构建
+
+### 环境要求
+
+- Windows 10 1809+ / Windows 11 x64
+- Python 3.12（`py -3.12`）
+- PyInstaller 6.21.0
+
+```powershell
+py -3.12 -m pip install pyinstaller==6.21.0
+```
+
+不需要 Visual Studio、不需要 C++ 工作负载、不需要 Cython——因为走 pyc 路线。
+
+### 出包
+
+```powershell
+cd D:\代码\windows-remote-mic-app-main\apps\windows\rc003
+py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --workpath 'D:\MH-MIC\.build' --noconfirm
+```
+
+产物：`D:\MH-MIC\MH-mic 1.0.1\MH-mic 1.0.1.exe` + `程序文件\`
+
+### 第三方资产
+
+| 资产 | 是否构建必需 | 说明 |
+|---|---|---|
+| `build/third_party/VBCABLE_Driver_Pack45.zip` | **必需**，缺失则 fail closed | VB-Cable 虚拟声卡驱动，spec 第 204 行写入产物 |
+| `build/third_party/quarbor-keyboard/`（5 个文件） | 必需 | 构建期由 `fetch-quarbor-driver.py` 按 SHA-256 校验 |
+| `frida_assets/frida-gadget-*.dll.xz` | **不需要** | 上游已列为 retired，打包版走 `xiaomi_input_reports`，不加载 Frida |
+
+两个必需资产已入库并锁定字节级一致（`.gitattributes` 里 `third_party/** -text` 禁止换行规范化，否则 SHA-256 校验会失败、构建直接中止）。
+
+### 自检
+
+```powershell
+$env:PYTHONPATH='D:\代码\windows-remote-mic-app-main\apps\windows\rc003\src'
+py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
+py -3.12 -m ovb_rc003 --version      # 应输出 1.0.1
+```
+
+---
+
+## 八、使用
+
+1. **配对**：Windows 设置 → 蓝牙 → 添加设备，遥控器长按「返回键 + 主页键」直到指示灯闪烁，在列表里选中它。
+2. **启动服务**：首次运行需要管理员权限（要装虚拟声卡、要访问 BLE）。启动后在设置窗口点「启动服务」。
+3. **语音**：按遥控器麦克风键开始说话，再按一次结束。文字会经 Chatterfly 写进当前输入框。
+4. **按键**：在「按键」页测试按键并自定义映射。
+
+---
+
+## 九、版本策略
+
+- **大版本与次版本（1.x、2.x）由项目所有者决定**——代表功能方向上的变化。
+- **修订号（1.0.x）由维护者按改动量自行编排**，规则：修 bug 递增末位；加功能但不动设备支持面也递增末位；新增设备或重构架构时等所有者定次版本。
+
+---
+
+## 十、已知限制
+
+- 仅支持 Windows，且需要 x64。
+- 仅支持谷歌 Chromecast 遥控器；小米遥控器 2 Pro 的设备档案已移除。
+- 虚拟声卡（VB-Cable）安装需要管理员权限，且安装/卸载后需要重启系统才彻底生效。
+- 本地语音模型（千问 0.6B / SenseVoice）转写后的文字**无法自动进入输入框**，这是走 Chatterfly 而不是本地模型的根本原因。本地模型路径仅是备用。
+- 不做代码签名（unsigned），Windows SmartScreen 会提示未知发布者。
+
+---
+
+## 十一、致谢
+
+- 上游项目：[ZSTDJan/windows-remote-mic-app](https://github.com/ZSTDJan/windows-remote-mic-app)，GPL-3.0-only。协议实现、界面与打包体系全部来自这里。
+- [VB-Audio VB-CABLE](https://vb-audio.com/Cable/)：donationware 虚拟声卡，本仓库按其许可原样附带未修改的厂商安装包。
+- 相关开源参考实现：`xxb26553663-star/remote-bridge-hub`、`nijez/open-voice-bridge`（详见 `apps/windows/rc003/ATTRIBUTION.md`）。

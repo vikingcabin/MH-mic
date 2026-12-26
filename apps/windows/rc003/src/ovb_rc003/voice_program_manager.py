@@ -326,7 +326,7 @@ def launch_result_text(result: VoiceProgramLaunchResult) -> str:
         "system_managed": (
             f"该语音程序由 Windows 管理，{product_identity.DISPLAY_NAME}不单独启动它。"
         ),
-        "built_in_adapter": "该输入法由无线麦直接适配，不需要单独启动。",
+        "built_in_adapter": "该输入法由MH-mic直接适配，不需要单独启动。",
     }
     return messages.get(result.code, "语音程序状态未知。")
 

@@ -684,7 +684,7 @@ ApplicationWindow {
             tokens: window.tokens
             kind: bodyKind
             wrapMode: Text.WordWrap
-            text: qsTr("移除后，本机所有无线麦版本都不能使用自定义按键映射。")
+            text: qsTr("移除后，本机所有MH-mic版本都不能使用自定义按键映射。")
         }
 
         footer: SettingsDialogFooter {

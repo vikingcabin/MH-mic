@@ -7,7 +7,7 @@ Window {
     objectName: "tutorialWindow"
     required property var tokens
     required property var deviceNames
-    title: qsTr("无线麦 · 使用教程")
+    title: qsTr("MH-mic · 使用教程")
     transientParent: null
     modality: Qt.NonModal
     color: tokens.background
@@ -259,7 +259,7 @@ Window {
                     number: "A2"
                     heading: qsTr("遥控连电脑")
                     body: qsTr("打开电脑「蓝牙设置」连接对应遥控。")
-                    detail: qsTr("小米长按「主页键 + 菜单键」重置，谷歌长按「返回键 + 主页」重置。")
+                    detail: qsTr("长按「返回键 + 主页键」即可重置遥控器。")
                     destination: qsTr("打开设备")
                     page: 0
                     previous: shortcuts.itemAt(3)
@@ -269,7 +269,7 @@ Window {
                     objectName: "tutorialConnection"
                     number: "A3"
                     heading: qsTr("遥控连接软件")
-                    body: qsTr("无线麦的「设备页」，点「选择设备」，选中刚配对的遥控器。")
+                    body: qsTr("MH-mic的「设备页」，点「选择设备」，选中刚配对的遥控器。")
                     detail: qsTr("点「使用此设备」，再点「连接遥控」。如提示开启蓝牙详细事件，请允许。")
                 }
                 Step {
@@ -277,7 +277,7 @@ Window {
                     objectName: "tutorialButtons"
                     number: "A4"
                     heading: qsTr("测试按键")
-                    body: qsTr("在无线麦的「按键页」，点「测试遥控器按键」，测试各按键。")
+                    body: qsTr("在MH-mic的「按键页」，点「测试遥控器按键」，测试各按键。")
                     destination: qsTr("打开按键")
                     page: 1
                     previous: devices.action
@@ -321,7 +321,7 @@ Window {
                     objectName: "tutorialIme"
                     number: "B4"
                     heading: qsTr("输入法设置")
-                    body: qsTr("确保输入法界面中的“语音唤起快捷键”与无线麦界面中的快捷键一致。")
+                    body: qsTr("确保输入法界面中的“语音唤起快捷键”与MH-mic界面中的快捷键一致。")
                     detail: qsTr("Chatterfly 不用设快捷键。")
                 }
                 Step {
@@ -403,7 +403,7 @@ Window {
                 Step {
                     objectName: "tutorialPermission"
                     number: "D2"
-                    body: qsTr("无线麦需要管理员权限，提示时选「是」。")
+                    body: qsTr("MH-mic需要管理员权限，提示时选「是」。")
                 }
                 Step {
                     objectName: "tutorialSecurity"

@@ -37,9 +37,9 @@ def build(output: Path, cache: Path) -> dict:
         license_text = source.read(metadata["license_member"])
     if digest(binary) != metadata["binary_sha256"] or digest(license_text) != metadata["license_sha256"]:
         raise ValueError("Extracted diagnostic component checksum mismatch")
-    root = "无线麦设备读取诊断工具/"
+    root = "MH-mic设备读取诊断工具/"
     entries = {
-        root + "无线麦设备读取诊断.cmd": (scripts / "collect-device-read-report.cmd").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"),
+        root + "MH-mic设备读取诊断.cmd": (scripts / "collect-device-read-report.cmd").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"),
         root + "使用说明.txt": b"\xef\xbb\xbf" + (scripts / "device_read_diagnostics_README.txt").read_bytes(),
         root + "诊断组件/py-spy.exe": binary,
         root + "诊断组件/py-spy-LICENSE.txt": license_text,

@@ -30,9 +30,13 @@ from typing import Any, Callable, Optional
 from .logging_setup import log_diagnostic
 
 
-REPOSITORY_OWNER = "ZSTDJan"
-REPOSITORY_NAME = "windows-remote-mic-app"
+# MH-mic 为个人自用改版：上游更新源不再适用，在线更新整体关闭。
+# 仓库坐标仅用于记录来源；任何网络检查都会先被 ONLINE_UPDATE_ENABLED 短路，
+# 避免把用户引导去下载上游 1.0.146 覆盖本地改版。
+REPOSITORY_OWNER = "vikingcabin"
+REPOSITORY_NAME = "MH-mic"
 REPOSITORY_SLUG = f"{REPOSITORY_OWNER}/{REPOSITORY_NAME}"
+ONLINE_UPDATE_ENABLED = False
 RELEASES_PAGE_URL = f"https://github.com/{REPOSITORY_SLUG}/releases"
 STATIC_ROOT = f"https://raw.githubusercontent.com/{REPOSITORY_SLUG}/main"
 UPDATE_FEED_PATH = "updates/windows-v1.json"
@@ -90,7 +94,7 @@ def standalone_name(version: str) -> str:
 
 
 _CHINESE_PORTABLE_PATTERN = re.compile(
-    rf"^无线麦-Windows-(?P<version>{_VERSION_TEXT_PATTERN})-免安装\.zip$"
+    rf"^MH-mic-Windows-(?P<version>{_VERSION_TEXT_PATTERN})-免安装\.zip$"
 )
 _SHA256_PATTERN = re.compile(r"^[0-9a-fA-F]{64}$")
 _MANIFEST_LINE_PATTERN = re.compile(
@@ -203,6 +207,8 @@ def claim_daily_update_check(cache_directory: Path, *, today: date | None = None
     The desktop single-instance owner calls this from its update worker. This
     disposable stamp is not user configuration and is not a download asset.
     """
+    if not ONLINE_UPDATE_ENABLED:
+        return False
     day = (today or date.today()).isoformat()
     stamp = Path(cache_directory) / "last-automatic-check.txt"
     temporary = None
@@ -340,7 +346,7 @@ def _path_is_link_like(path: Path) -> bool:
 def _owned_download_names(version: ApplicationVersion) -> frozenset[str]:
     installer = f"RemoteMicRC003Setup-{version.text}-unsigned.exe"
     portable = f"RemoteMicRC003-{version.text}-portable-unsigned.zip"
-    chinese_portable = f"无线麦-Windows-{version.text}-免安装.zip"
+    chinese_portable = f"MH-mic-Windows-{version.text}-免安装.zip"
     return frozenset(
         {
             installer,

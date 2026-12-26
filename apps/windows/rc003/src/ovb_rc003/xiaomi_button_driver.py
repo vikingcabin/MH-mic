@@ -109,7 +109,7 @@ def uninstall_chromecast_backup(key: str) -> DriverChange:
     binding = current_binding(key, chromecast=True)
     packages = installed_backup_packages()
     if not packages and not (binding and binding.enhanced):
-        return DriverChange("unchanged", "本机未安装无线麦附带的备用驱动。")
+        return DriverChange("unchanged", "本机未安装MH-mic附带的备用驱动。")
     if len(packages) != 1:
         raise DriverChangeError("package_identity", "无法确认要卸载的驱动包，请使用原安装器核对。")
     published, = packages
@@ -120,7 +120,7 @@ def uninstall_chromecast_backup(key: str) -> DriverChange:
     binding_changed = False
     if binding and binding.enhanced:
         if not users:
-            raise DriverChangeError("package_identity", "当前谷歌使用的驱动与无线麦附带的驱动不一致。")
+            raise DriverChangeError("package_identity", "当前谷歌使用的驱动与MH-mic附带的驱动不一致。")
         if not binding.present:
             raise DriverChangeError("binding_offline", "请先唤醒并连接所选谷歌遥控器，再卸载驱动。")
         result = change(key, False, chromecast=True)
@@ -174,7 +174,7 @@ def change(key: str, enabled: bool, *, chromecast: bool = False) -> DriverChange
         if not selected:
             raise DriverChangeError("selection_changed", "所选遥控器已改变，请重新确认。")
         if not binding or not binding.present:
-            raise DriverChangeError("binding_offline", "请先唤醒并连接所选小米遥控器，再试一次。")
+            raise DriverChangeError("binding_offline", "请先唤醒并连接所选遥控器，再试一次。")
         if not (binding.enhanced or binding.system_driver):
             raise DriverChangeError("binding_unknown", "当前按键驱动无法识别，已保留原驱动。")
         if binding.enhanced == enabled:

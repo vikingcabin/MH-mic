@@ -3,12 +3,12 @@ chcp 65001 >nul
 setlocal
 set "ReceiverReportExe="
 set /a ReceiverReportCount=0 >nul
-for %%F in ("%~dp0无线麦 win版 *.exe" "%~dp0..\无线麦 win版 *.exe") do if exist "%%~fF" (
+for %%F in ("%~dp0MH-mic *.exe" "%~dp0..\MH-mic *.exe") do if exist "%%~fF" (
   set "ReceiverReportExe=%%~fF"
   set /a ReceiverReportCount+=1 >nul
 )
 if not "%ReceiverReportCount%"=="1" (
-  echo 请把本工具放在新版无线麦主程序旁边再运行。
+  echo 请把本工具放在新版MH-mic主程序旁边再运行。
   pause
   exit /b 2
 )
@@ -19,5 +19,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo 已在无线麦主程序所在目录生成“无线麦接收诊断”ZIP，请将最新生成的报告发给开发者。
+echo 已在MH-mic主程序所在目录生成“MH-mic接收诊断”ZIP，请将最新生成的报告发给开发者。
 pause

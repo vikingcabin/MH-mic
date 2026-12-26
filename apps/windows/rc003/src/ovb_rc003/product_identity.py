@@ -12,17 +12,19 @@ from pathlib import Path, PurePath
 from typing import Any
 
 
-DISPLAY_NAME = "无线麦"
-WINDOWS_EDITION_NAME = "win版"
-WINDOWS_PRODUCT_NAME = f"{DISPLAY_NAME} {WINDOWS_EDITION_NAME}"
+DISPLAY_NAME = "MH-mic"
+# MH-mic 不再区分 "win版" 版式后缀，产品名即显示名。
+WINDOWS_EDITION_NAME = ""
+WINDOWS_PRODUCT_NAME = f"{DISPLAY_NAME} {WINDOWS_EDITION_NAME}".strip()
+# 仅用于识别上游历史布局（旧目录兼容），不再作为产品名出现。
 LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"
 WINDOWS_RUNTIME_DIRECTORY_NAME = "程序文件"
 WINDOWS_DOCUMENTATION_DIRECTORY_NAME = "说明与许可"
 WINDOWS_PORTABLE_README_NAME = "使用说明.txt"
 WINDOWS_RECEIVER_REPORT_LAUNCHER_NAME = "生成接收诊断报告.cmd"
-HID_HELPER_EXECUTABLE_NAME = "RemoteMicRC003HidHelper.exe"
+HID_HELPER_EXECUTABLE_NAME = "MH-micHelper.exe"
 HID_HELPER_FILE_DESCRIPTION = f"{DISPLAY_NAME} 权限助手"
-WINDOWS_INTERNAL_NAME = "RemoteMicRC003"
+WINDOWS_INTERNAL_NAME = "MH-mic"
 
 _VERSION_PATTERN = re.compile(
     r"(?P<major>0|[1-9][0-9]*)\."
@@ -137,7 +139,7 @@ def windows_hid_helper_version_metadata(version: str) -> dict[str, Any]:
         "file_version": normalized,
         "product_version": normalized,
         "original_filename": HID_HELPER_EXECUTABLE_NAME,
-        "internal_name": "RemoteMicRC003HidHelper",
+        "internal_name": "MH-micHelper",
         "fixed_file_version": windows_fixed_file_version(normalized),
         "prerelease": windows_version_is_prerelease(normalized),
     }

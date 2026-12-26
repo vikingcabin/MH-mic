@@ -603,7 +603,7 @@ Item {
                     minimumRowHeight: root.deviceRowHeight
                     titleText: qsTr("遥控器连接")
                     titleWidth: Math.ceil(deviceStatusTitleMetrics.advanceWidth) + tokens.stepSize + tokens.spacingSmall
-                    descriptionText: qsTr("将遥控与无线麦软件连接。")
+                    descriptionText: qsTr("将遥控与MH-mic软件连接。")
                     wrapDescription: true
                     stateText: root.bridgeStateText()
                     stateColor: root.bridgeStateColor()

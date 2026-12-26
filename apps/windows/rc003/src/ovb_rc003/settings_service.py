@@ -1125,7 +1125,7 @@ def start_bridge_process(ui) -> None:
         ui._set_bridge_restart_recommended(True)
         ui._set_bridge_launch_phase("failed")
         ui._set_launch_status(
-            "无法清理上次服务状态；请完全退出无线麦后重试。"
+            "无法清理上次服务状态；请完全退出MH-mic后重试。"
         )
         ui._schedule_application_exit_poll()
         return

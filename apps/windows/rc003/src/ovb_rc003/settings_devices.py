@@ -134,7 +134,7 @@ def set_xiaomi_enhanced_keys(ui, enabled: bool) -> None:
     ui.refreshXiaomiButtonDriver()
     if remove_package:
         if not (ui.chromecastBackupPackageInstalled or ui.xiaomiEnhancedKeys):
-            ui._set_page_feedback(page, status="本机未检测到无线麦附带的备用驱动。", error="")
+            ui._set_page_feedback(page, status="本机未检测到MH-mic附带的备用驱动。", error="")
             return
     elif not ui.xiaomiButtonDriverAvailable:
         ui._set_error_message("请先连接所选遥控器，并确认系统按键设备已就绪。", page)
@@ -453,7 +453,7 @@ def save_remote_selection(ui, selection: dict, *, allow_legacy_binding=True,
         updated = config.load_config(path)
         expected_selection = ui._remote_selection()
         if remote_selection.normalize(updated.get(remote_selection.KEY)) != expected_selection:
-            raise remote_settings.RemoteSettingsError("设备列表已更改，请重新打开无线麦后再保存。")
+            raise remote_settings.RemoteSettingsError("设备列表已更改，请重新打开MH-mic后再保存。")
         changed = restore_unassigned or remote_selection.active_key(updated) != selection["active"]
         if changed:
             saved, saved_bindings = config.switch_remote_settings(

@@ -33,7 +33,7 @@ TIMEOUT = 40
 CHANNELS = ('Microsoft-Windows-CodeIntegrity/Operational',
             'Microsoft-Windows-Windows Defender/Operational',
             'Microsoft-Windows-AppLocker/EXE and DLL', 'Application')
-_COMPONENTS = ('frida', 'wudfhost', 'remotemic', '无线麦', 'bthleenum')
+_COMPONENTS = ('frida', 'wudfhost', 'remotemic', 'MH-mic', 'bthleenum')
 _PROVIDERS = frozenset({
     'Microsoft-Windows-CodeIntegrity', 'Microsoft-Windows-Windows Defender',
     'Microsoft-Windows-AppLocker', 'Application Error', 'Application Hang',
@@ -327,5 +327,5 @@ def main(args):
     if len(args) > 1 or (args and not Path(args[0]).is_absolute()):
         return 2
     destination = Path(args[0]) if args else Path(sys.executable).parent / (
-        datetime.now().strftime('无线麦接收诊断-%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:6] + '.zip')
+        datetime.now().strftime('MH-mic接收诊断-%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:6] + '.zip')
     return 0 if collect(destination).outcome == 'exported' else 1

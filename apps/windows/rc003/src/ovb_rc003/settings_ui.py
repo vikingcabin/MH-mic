@@ -753,7 +753,7 @@ class DefaultDisplayState:
     trigger_mode_label: str
 
 
-def default_display_state(profile: str = "xiaomi-rc003") -> DefaultDisplayState:
+def default_display_state(profile: str = "chromecast-remote") -> DefaultDisplayState:
     from . import remote_layout
     defaults = remote_layout.default_actions(profile)
     button_display_map = {

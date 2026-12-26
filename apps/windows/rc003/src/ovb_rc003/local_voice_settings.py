@@ -147,7 +147,7 @@ class LocalVoiceSettings:
             except Exception as exc:
                 logging_setup.get_logger(self._root).warning(
                     "Local voice component removal failed: %s", type(exc).__name__)
-                error = "未能全部删除，请检查文件权限或完全退出无线麦后重新打开再试。"
+                error = "未能全部删除，请检查文件权限或完全退出MH-mic后重新打开再试。"
             if not self._shutdown.is_set():
                 report(error, deferred)
 
@@ -156,7 +156,7 @@ class LocalVoiceSettings:
     def finish_removal(self, deferred: bool) -> str:
         self.removing = False
         self._refresh()
-        return ("已删除模型。完全退出无线麦后，下次启动会清理占用中的运行库。"
+        return ("已删除模型。完全退出MH-mic后，下次启动会清理占用中的运行库。"
                 if deferred else f"已删除{self.label}，设置和按键映射已保留。")
 
     def pause_download(self) -> None:

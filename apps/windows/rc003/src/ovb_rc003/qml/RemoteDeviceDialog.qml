@@ -87,14 +87,14 @@ SettingsDialog {
             tokens: root.tokens
             Layout.fillWidth: true
             visible: root.pendingChoice !== null && root.pendingChoice.canRestoreLegacy
-            titleText: qsTr("给这只小米恢复旧设置")
+            titleText: qsTr("给这只遥控器恢复旧设置")
             descriptionText: qsTr("会替换它当前的按键和语音设置")
             CompactSwitch {
                 id: restoreLegacySwitch
                 objectName: "restoreLegacyRemoteSettingsSwitch"
                 tokens: root.tokens
                 enabled: !SettingsController.remoteSelectionBusy
-                Accessible.name: qsTr("给这只小米恢复旧设置")
+                Accessible.name: qsTr("给这只遥控器恢复旧设置")
             }
         }
         UiLabel {
