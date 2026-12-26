@@ -254,7 +254,7 @@ Copyright © 2026 vikingcabin
 hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
 LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
 CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
-bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.0\程序文件\MH-micHelper.exe
+bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.1\程序文件\MH-micHelper.exe
 该路径是否是已存在的文件             = True
 bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
 helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe
