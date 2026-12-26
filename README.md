@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.1.0** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.1.1** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -45,10 +45,10 @@
 
 ## 三、和上游的差异一览
 
-| 维度 | 上游 v1.0.146 | MH-mic 1.1.0 |
+| 维度 | 上游 v1.0.146 | MH-mic 1.1.1 |
 |---|---|---|
 | 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.1.0.exe` |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.1.1.exe` |
 | 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
 | 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
 | 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**；设备页「检查更新」按钮改为「打开项目」，直接打开本项目仓库 |
@@ -57,7 +57,7 @@
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
 | 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址 + 版权与免责声明，无任何第三方链接与收款码 |
 | 版权署名 | 见上游 `COPYRIGHT.md` | **简介页显示**「Copyright © 2026 vikingcabin」与上游归属、无担保声明 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.1.0\` |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.1.1\` |
 | 配置与日志目录 | `%LOCALAPPDATA%\RemoteMic\RC003` | **`%LOCALAPPDATA%\MH-mic`** |
 | 随包说明 | `说明与许可\` 含上游用户手册与已失效的诊断脚本 | `说明与许可\` 许可证与第三方声明全量随包，用户手册改写为 MH-mic 版 |
 
@@ -65,7 +65,7 @@
 
 ## 四、相对上游改了什么
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复。
 
 ### 1. 产品身份改造
 
@@ -78,7 +78,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.1.0`） |
+| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.1.1`） |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -98,7 +98,7 @@
 
 ### 3. 在线更新关闭
 
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.1.0），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.1.1），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
 
 处理方式：
 
@@ -230,6 +230,39 @@ Copyright © 2026 vikingcabin
 
 **没有做的事**：`LICENSE.md` 一字未改（GPL 全文自带「不许改动」），也没有添加任何「禁止商用」「转载须授权」之类的附加条款——那属于第 7 条之外、第 10 条明确禁止的 *further restrictions*（进一步限制），加了就等于违反本许可证。
 
+### 12. 权限助手文件名改回单一真相源（1.1.1）
+
+**症状**（开发期发现，用户侧无可见影响）。`hid_elevation_windows.py` 的 `bundled_helper_path()` 拼出的路径永远指向包里不存在的文件：它用的是 `HELPER_EXE_NAME`，而该常量在 1.0.1 统一产品命名时被漏掉，仍固定为上游旧名 `RemoteMicRC003HidHelper.exe`；包里实际只有 `程序文件\MH-micHelper.exe`。
+
+后果链条：`bundled_helper_path(...).is_file()` 为假 → `inspect_installed_helper()` 一律返回 `HidHelperState(False, "bundled_helper_missing")` → `hidHelperIssueVisible`、`hidHelperRepairVisible`、`hidHelperRemovalVisible` 全部立不起来 → 设备页那两个「修复/移除按键映射权限」按钮永不出现。`bundled_helper_offer_id()` 同时返回空串，安装链路从源头短路。
+
+**改法。**
+
+| 位置 | 改前 | 改后 |
+|---|---|---|
+| `hid_elevation_windows.HELPER_EXE_NAME` | 硬编码 `"RemoteMicRC003HidHelper.exe"` | `product_identity.HID_HELPER_EXECUTABLE_NAME` |
+| `hid_elevation_windows.LEGACY_HELPER_EXE_NAME` | 不存在 | 新增，`"RemoteMicRC003HidHelper.exe"` |
+| `LEGACY_HELPER_RELATIVE_PATH` | 内嵌旧名字面量 | 改用 `LEGACY_HELPER_EXE_NAME` |
+| `LEGACY_HELPER_BUNDLE_RELATIVE_PATH` | `_internal` + `HELPER_EXE_NAME` | `_internal` + `LEGACY_HELPER_EXE_NAME` |
+| `build/check_native.py` | 硬编码旧名读 helper 归档 | `identity.HID_HELPER_EXECUTABLE_NAME` |
+
+**刻意保留旧名的两处**：`LEGACY_HELPER_RELATIVE_PATH`（`%ProgramFiles%\RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe`）与老布局的 `_internal\`。它们是用来识别上游安装残留的，换成新名反而失配。
+
+**验证。**
+
+```text
+hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
+LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
+CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
+bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.0\程序文件\MH-micHelper.exe
+该路径是否是已存在的文件             = True
+bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
+helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe
+py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successfully
+```
+
+**这件事的教训**：改产品名时，只要某个文件名是「字符串常量 + 被多文件引用」，就必须收敛到一个来源。`product_identity.py` 本来就是做这个的，spec、PowerShell 脚本都从它取值，唯独 `hid_elevation_windows.py` 自己抄了一份字面量——抄的那份没人会去改，bug 就这样静置了十个版本。
+
 ---
 
 ## 五、技术架构
@@ -285,7 +318,7 @@ Copyright © 2026 vikingcabin
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.1.0）
+        ├── VERSION                    ← 版本号（1.1.1）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -314,18 +347,18 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\MH-mic 1.1.0\MH-mic 1.1.0.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\MH-mic 1.1.1\MH-mic 1.1.1.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.0'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.1'
 ```
 
 打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
 
 ```powershell
-pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.0'
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.1'
 ```
 
 它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
@@ -345,7 +378,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.0
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.1.0
+py -3.12 -m ovb_rc003 --version      # 应输出 1.1.1
 ```
 
 ---
