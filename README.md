@@ -299,6 +299,14 @@ py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' 
 pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.6'
 ```
 
+打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
+
+```powershell
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.0.6'
+```
+
+它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
+
 ### 第三方资产
 
 | 资产 | 是否构建必需 | 说明 |
