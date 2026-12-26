@@ -1453,6 +1453,9 @@ Item {
                     Layout.fillHeight: true
                     spacing: 3
 
+                    // MH-mic：上游这里并排两个分段按钮（各代表一款遥控器），
+                    // 点任一个都弹同一个“选择遥控器”对话框，信息重复且第二枚
+                    // 在设备收敛到 Chromecast 后只剩空文本。合并为单一入口。
                     CompactButton {
                         id: rc003DeviceButton
                         objectName: "rc003DeviceButton"
@@ -1461,24 +1464,10 @@ Item {
                         tokens: root.tokens
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        text: SettingsController.deviceOptions[0]
+                        Layout.fillHeight: true
+                        text: qsTr("选择遥控器")
                         segmentedItem: true
-                        highlighted: SettingsController.isRc003Device
-                        subduedText: !highlighted
                         KeyNavigation.backtab: root.backTabTarget
-                    }
-                    CompactButton {
-                        id: futureDeviceButton
-                        objectName: "futureDeviceButton"
-                        enabled: !SettingsController.configurationReadOnly && !SettingsController.remoteSelectionBusy
-                        onClicked: root.selectRemoteRequested()
-                        tokens: root.tokens
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        text: SettingsController.deviceOptions[1]
-                        segmentedItem: true
-                        highlighted: !SettingsController.isRc003Device
-                        subduedText: !highlighted
                     }
                 }
             }

@@ -87,36 +87,6 @@ ApplicationWindow {
         SettingsController.refreshBridgeState()
     }
 
-    property var tutorialWindow: null
-    Component {
-        id: tutorialComponent
-        TutorialPage {
-            tokens: window.tokens
-            deviceNames: SettingsController.deviceOptions
-            onVisibleChanged: if (visible) SettingsController.markTutorialRead()
-            onOpenPageRequested: function(index) {
-                if (!window.visible || window.visibility === Window.Minimized)
-                    window.restoreWindow()
-                window.requestPage(index)
-                window.raise()
-                window.requestActivate()
-            }
-        }
-    }
-
-    function openTutorial() {
-        if (!tutorialWindow) {
-            tutorialWindow = tutorialComponent.createObject(window)
-            if (!tutorialWindow)
-                return
-            SettingsController.placeTutorial(window, tutorialWindow)
-        }
-        if (!tutorialWindow.visible || tutorialWindow.visibility === Window.Minimized)
-            tutorialWindow.showNormal()
-        tutorialWindow.raise()
-        tutorialWindow.requestActivate()
-    }
-
     function buttonsPage() {
         return buttonsPageLoader.status === Loader.Ready
             ? buttonsPageLoader.item : null
@@ -966,33 +936,12 @@ ApplicationWindow {
                     checked: tabBar.currentIndex === 2
                     onPressed: window.requestPage(2)
                     Accessible.name: text
-                    KeyNavigation.tab: tutorialTabButton
+                    KeyNavigation.tab: supportTabButton
                     KeyNavigation.backtab: mappingTabButton
                 }
-                NavButton {
-                    id: tutorialTabButton
-                    objectName: "tutorialTabButton"
-                    width: parent.width
-                    tokens: window.tokens
-                    text: qsTr("教程")
-                    glyph: "\uE82D"
-                    onClicked: window.openTutorial()
-                    Accessible.name: SettingsController.tutorialUnread ? qsTr("教程，未读") : text
-                    KeyNavigation.tab: supportTabButton
-                    KeyNavigation.backtab: voiceTabButton
-
-                    Rectangle {
-                        objectName: "tutorialUnreadDot"
-                        visible: SettingsController.tutorialUnread
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: tutorialTabButton.tokens.spacingSmall
-                        width: tutorialTabButton.tokens.spacingMedium
-                        height: width
-                        radius: width / 2
-                        color: tutorialTabButton.tokens.successColor
-                    }
-                }
+                // MH-mic：上游此处还有一个“教程”入口，点开是一个独立的教程
+                // 窗口。该模块已不再维护，点开是空白页，整体移除；导航
+                // 顺序改为 设备 → 按键 → 语音 → 支持。
                 NavButton {
                     id: supportTabButton
                     objectName: "supportTabButton"
@@ -1004,7 +953,7 @@ ApplicationWindow {
                     onPressed: window.requestPage(3)
                     Accessible.name: text
                     KeyNavigation.tab: window.currentPageFirstFocusItem()
-                    KeyNavigation.backtab: tutorialTabButton
+                    KeyNavigation.backtab: voiceTabButton
                 }
             }
 

@@ -8,6 +8,52 @@
 
 ---
 
+## [1.0.2] — 2026-12-26
+
+界面收口。1.0.1 只动了身份、设备支持和更新链路，没碰操作界面；这一版处理两个用户实际点得到的冗余入口。
+
+### 变更 — 按键页设备切换合并为一个按钮
+
+**原状**：`ButtonsPage.qml` 顶部是一个 `SectionFrame` 分组框，里面用 `RowLayout` 并排两枚分段按钮（`rc003DeviceButton` 与 `futureDeviceButton`），`text` 分别取 `SettingsController.deviceOptions[0]` 和 `[1]`，`onClicked` 都调用 `root.selectRemoteRequested()`——两个入口，一个行为。
+
+**问题**：设备支持收敛到 Chromecast 后，`deviceOptions` 只剩一项，`deviceOptions[1]` 求值为 `undefined`，第二枚按钮渲染成没有文字的空白块；第一枚虽还有文本，但作为“分段”已无第二段可切。两块并排摆在页面最上方、占满整行，信息量为零。
+
+**改法**：`futureDeviceButton` 整枚删除；`rc003DeviceButton` 保留并改为通栏，文本固定为「选择遥控器」，去掉 `highlighted` / `subduedText`（单按钮下分段选中态无意义），补 `Layout.fillHeight` 使其撑满 36 px 分组框高度。
+
+保留 `objectName: rc003DeviceButton` 是有意为之：`ButtonsPage.qml` 第 34 行的 `firstFocusItem` 直接引用它（`SettingsController.configurationReadOnly ? manageMappingPresetsButton : rc003DeviceButton`），改名会切断键盘焦点链起点。
+
+### 移除 — 使用教程模块
+
+**原状**：导航栏五项，最后一项「教程」与其他四项不同——它不切页，而是 `onClicked: window.openTutorial()` 创建一个独立窗口（`tutorialComponent` → `TutorialPage.qml`），并带未读红点 `tutorialUnreadDot`。
+
+**问题**：该页内容已不再维护，点开是空白窗口。
+
+**改法**（四处）：
+
+| 文件 | 操作 |
+|---|---|
+| `qml/TutorialPage.qml` | 删除文件（备份在 `D:\代码\_backup\TutorialPage.qml.bak`） |
+| `qml/main.qml` | 删除 `property var tutorialWindow`、`Component { id: tutorialComponent }`、`function openTutorial()` |
+| `qml/main.qml` | 删除导航项 `tutorialTabButton` 及其内部未读红点 |
+| `qml/main.qml` | 键盘导航改接：`voiceTabButton.KeyNavigation.tab` → `supportTabButton`，`supportTabButton.KeyNavigation.backtab` → `voiceTabButton` |
+
+**没有动的**：
+
+- 页面索引 `0/1/2/3` 原样保留。教程从来不是 `tabBar` 里的一页，删它不影响任何 `requestPage(n)` 的映射。
+- Python 侧 `tutorialUnread`（Property）、`placeTutorial()`、`markTutorialRead()` 全部保留。QML 不再引用，属死代码，但不参与启动路径，将来若要恢复教程页可直接接回。
+
+**副作用**：`settings_desktop.py:131` 仍会在设置变化时 `ui.tutorialUnreadChanged.emit()`，只是没有监听者，无实际开销。
+
+### 验证
+
+- `py -3.12 -m ovb_rc003 --dry-run` → all modules imported successfully
+- `py -3.12 -m ovb_rc003 --version` → `1.0.2`
+- PyInstaller 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.2\`
+- 实机启动：窗口标题 `MH-mic 1.0.2`，日志 `app_version: 1.0.2`、`runtime: frozen`、设备扫描 `state: success`，无任何 QML 报错
+- 截图核对：按键页顶部为单枚通栏「选择遥控器」按钮；导航栏仅剩 设备 / 按键 / 语音 / 支持
+
+---
+
 ## [1.0.1] — 2026-12-26
 
 MH-mic 的第一个自用改版版本。基线为上游 `ZSTDJan/windows-remote-mic-app` v1.0.146。
