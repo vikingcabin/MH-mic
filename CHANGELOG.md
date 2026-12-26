@@ -8,6 +8,49 @@
 
 ---
 
+## [1.0.3] — 2026-12-26
+
+界面与合规清理。
+
+### 移除 — 「支持」页的联系方式与打赏入口
+
+上游支持页上半框含「QQ群：89641716 · 仅用于反馈问题」与「邮箱：w.jan@FOXmail.com」两行；下半框是一个「支持」区块，内容包括给上游点亮 star 的链接、推广作者另一款产品「序匠」、以及两枚微信/支付宝打赏二维码。
+
+按自用改版的定位全部移除：
+
+| 内容 | 处理 |
+|---|---|
+| QQ 群行（`feedbackQqRow`） | 删除 |
+| 邮箱行（`feedbackEmailRow`） | 删除 |
+| `ContactValue` 组件（仅这两行使用） | 删除 |
+| 点星链接（`starProjectLine`，指向上游仓库） | 删除 |
+| 「序匠」推广（`shixuProjectLine`） | 删除 |
+| 打赏文案（`sponsorDescription`） | 删除 |
+| 微信/支付宝二维码（`SponsorCode` 组件 + 两枚 `sponsor-*.png`） | 组件与图片文件一并删除 |
+| `ASSET_LICENSES.md` 里两枚二维码与 QQ 群图的来源记录 | 删除 |
+
+### 变更 — 「支持」区块改为「简介」
+
+新内容只有两项：
+
+1. **许可证**：GPL-3.0-only，并说明本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改。保留出处是 GPL-3.0 的义务，这里的措辞是纯文本，不带外链。
+2. **项目地址**：`https://github.com/vikingcabin/MH-mic`，点击用系统浏览器打开。
+
+焦点链随之调整：`lastFocusItem` 与 `postLogFocusItem` 由原来的 `shixuLine` / `qqValue` 改指 `projectLink`；「备用按键驱动」成为上半框最后一行，补 `showDivider: false`。
+
+### 说明 — 界面层外链的唯一出口
+
+改完后 `apps/windows/rc003/src/ovb_rc003/qml/` 下只剩一个 http(s) 字面量，即 `SupportPage.qml` 里的本项目地址（`ModelServiceDialog.qml` 另有一处 `https://example.com/v1`，那是输入框占位示例，不是链接）。
+
+### 验证
+
+- `--dry-run` 通过，`--version` → `1.0.3`
+- 全库 grep `89641716` / `FOXmail` / `shixu` / `sponsor` 零命中（除本文件与 `ASSET_LICENSES.md` 的说明文字）
+- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.3\`
+- 启动后日志无 QML 报错
+
+---
+
 ## [1.0.2] — 2026-12-26
 
 界面收口。1.0.1 只动了身份、设备支持和更新链路，没碰操作界面；这一版处理两个用户实际点得到的冗余入口。

@@ -2,12 +2,9 @@
 
 Release status: APPROVED
 
-## Support page QR codes
-
-The maintainer supplied the WeChat and Alipay sponsorship codes from the
-Shixu project's `prototype/wpf-risk-spike/Assets/About` directory for use
-on this page. The two `sponsor-*.png` files in
-`apps/windows/rc003/src/ovb_rc003/qml/images` are resized copies.
+> MH-mic 1.0.3：上游「支持」页的打赏二维码与 QQ 群图片已全部移除。
+> 对应的 `sponsor-wechat.png`、`sponsor-alipay.png` 两个资源文件已从仓库删除，
+> 上游记录中关于这两枚二维码来源的段落随之删除。
 
 ## Chromecast product photo
 
@@ -93,7 +90,7 @@ do not imply inclusion in, sponsorship of, or endorsement of this project.
 - Permission: the maintainer expressly authorized publication in this
   repository's README; this entry does not assign a license to unrelated uses
 
-## Homepage remote comparison and QQ code
+## Homepage remote comparison
 
 - File: `docs/images/remote-comparison.png`
 - Origin: the side-by-side remote photograph and illustrations supplied by the
@@ -101,15 +98,3 @@ do not imply inclusion in, sponsorship of, or endorsement of this project.
 - Modification: copied unchanged from the supplied PNG
 - Permission: publication in this repository's README as requested by the
   maintainer; visible device and store names do not imply endorsement
-- File: `docs/images/qq-group-89641716.png`
-- Modification: cropped the existing poster to its QR square and white quiet
-  zone; every pixel inside the retained rectangle is unchanged
-
-## Homepage support codes
-
-- Files `docs/images/support-wechat.png` and `docs/images/support-alipay.png`
-- Origin from the repository maintainer's supplied payment QR images
-- The center avatars were replaced with payment platform icons. Both edited
-  images were decoded and matched byte-for-byte with the supplied QR data.
-- Use is limited to the repository homepage as requested by the maintainer.
-  Platform marks identify the payment services.

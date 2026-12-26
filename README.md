@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.0.2** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.0.3** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 ---
 
@@ -34,23 +34,24 @@
 
 ## 三、和上游的差异一览
 
-| 维度 | 上游 v1.0.146 | MH-mic 1.0.2 |
+| 维度 | 上游 v1.0.146 | MH-mic 1.0.3 |
 |---|---|---|
 | 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.2.exe` |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.3.exe` |
 | 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
 | 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
 | 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**（避免把用户引去下载上游包覆盖本地改版） |
 | Chatterfly 联动 | 只能成功一次 | **可重复使用** |
 | 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.2\` |
+| 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址，无任何第三方链接与收款码 |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.3\` |
 
 ---
 
 ## 四、相对上游改了什么
 
-> 下面 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理。
 
 ### 1. 产品身份改造
 
@@ -63,7 +64,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.2`） |
+| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.3`） |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -83,7 +84,7 @@
 
 ### 3. 在线更新关闭
 
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.2），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.3），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
 
 处理方式：
 
@@ -110,6 +111,14 @@
 **按键页的设备切换合成一个按钮。** 上游在按键页顶部摆了一个分段切换器，并排两枚按钮，分别代表两款遥控器；点哪一枚都弹出同一个「选择遥控器」对话框。设备只剩 Chromecast 之后，第二枚按钮取 `deviceOptions[1]`，而该数组只有一项，于是渲染成一个空白块；第一枚也失去区分意义。现改为单枚通栏按钮，文案「选择遥控器」，点击行为不变，`objectName` 仍是 `rc003DeviceButton`，以保持焦点链（`firstFocusItem`）与键盘 Tab 顺序。
 
 **删除「使用教程」模块。** 上游导航栏最后一项是「教程」，点开的是一个独立窗口（`TutorialPage.qml`），并非页面堆栈里的一页；内容已不再维护，点开是空白。本次连同导航项、未读红点（`tutorialUnreadDot`）、`tutorialWindow` / `tutorialComponent` / `openTutorial()` 一并删除，键盘导航改接为「语音 → 支持」。页面索引不变（0 设备 / 1 按键 / 2 语音 / 3 支持），因为教程从来不在页面堆栈里。Python 侧的 `tutorialUnread` / `placeTutorial` / `markTutorialRead` 保留未删：QML 已不再调用，属死代码，但不影响运行，留着便于将来恢复该模块。
+
+### 7. 支持页瘦身（1.0.3）
+
+上游那个「支持」框里有五样东西：给上游仓库点星、推广作者另一款产品「序匠」、一段打赏邀请、两枚微信/支付宝收款二维码；上半框还有 QQ 群号和反馈邮箱。这些全部删除。
+
+新的「简介」只留两项：**许可证** GPL-3.0-only（附一句“基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改”——这是 GPL 要求的出处声明，纯文本、不带链接），以及**本项目地址** `https://github.com/vikingcabin/MH-mic`，点击用系统浏览器打开。
+
+两枚二维码图片（`sponsor-wechat.png`、`sponsor-alipay.png`）是**从仓库里物理删除**的，不只是界面不显示；`ASSET_LICENSES.md` 中对应的来源记录与 QQ 群图记录同步删除。改完后整个界面层只剩这一个外链。
 
 ---
 
@@ -166,7 +175,7 @@
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.0.2）
+        ├── VERSION                    ← 版本号（1.0.3）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -195,7 +204,7 @@ cd D:\代码\windows-remote-mic-app-main\apps\windows\rc003
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --workpath 'D:\MH-MIC\.build' --noconfirm
 ```
 
-产物：`D:\MH-MIC\MH-mic 1.0.2\MH-mic 1.0.2.exe` + `程序文件\`
+产物：`D:\MH-MIC\MH-mic 1.0.3\MH-mic 1.0.3.exe` + `程序文件\`
 
 ### 第三方资产
 
@@ -212,7 +221,7 @@ py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --wor
 ```powershell
 $env:PYTHONPATH='D:\代码\windows-remote-mic-app-main\apps\windows\rc003\src'
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.0.2
+py -3.12 -m ovb_rc003 --version      # 应输出 1.0.3
 ```
 
 ---

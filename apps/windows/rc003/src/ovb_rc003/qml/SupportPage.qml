@@ -10,10 +10,10 @@ Item {
     property var backTabTarget
     property var tabTarget
     readonly property var firstFocusItem: exportLink.enabled ? exportLink : locationLink
-    readonly property var lastFocusItem: uninstallButton.visible ? uninstallButton : shixuLine
+    readonly property var lastFocusItem: uninstallButton.visible ? uninstallButton : projectLink
     readonly property Item postLogFocusItem: backupDriverInstall.visible && backupDriverInstall.enabled
         ? backupDriverInstall
-        : backupDriverUninstall.visible && backupDriverUninstall.enabled ? backupDriverUninstall : qqValue
+        : backupDriverUninstall.visible && backupDriverUninstall.enabled ? backupDriverUninstall : projectLink
 
     function refreshBackupDriver() {
         if (visible && SettingsController.chromecastEnhancedKeysOption)
@@ -32,31 +32,6 @@ Item {
         tokens: root.tokens
         titleWidth: tokens.buttonWidth2Chars
         alignTextBaseline: true
-    }
-
-    component ContactValue: TextInput {
-        id: contact
-        required property FeedbackRow feedbackRow
-        readOnly: true
-        selectByMouse: true
-        activeFocusOnTab: true
-        font.family: root.tokens.fontFamily
-        font.pixelSize: root.tokens.fontSizeSmall
-        color: root.tokens.textSecondary
-        leftPadding: root.tokens.spacingMedium
-        rightPadding: leftPadding
-        topPadding: root.tokens.spacingTiny
-        bottomPadding: topPadding
-        Rectangle {
-            z: -1
-            anchors.fill: parent
-            radius: root.tokens.cornerRadiusControl
-            color: root.tokens.infoSurface
-            border.width: root.tokens.hairlineWidth
-            border.color: contact.activeFocus ? root.tokens.accent : root.tokens.border
-        }
-        transform: Translate { y: contact.feedbackRow.textBaselineShift(contact) }
-        onActiveFocusChanged: if (activeFocus) selectAll()
     }
 
     component FeedbackLink: CompactButton {
@@ -93,26 +68,6 @@ Item {
             border.color: root.tokens.accent
             border.width: projectLine.activeFocus ? 1 : 0
             radius: root.tokens.cornerRadiusControl
-        }
-    }
-
-    component SponsorCode: Rectangle {
-        required property url imageSource
-        readonly property bool ready: codeImage.status === Image.Ready
-        implicitWidth: 76
-        implicitHeight: implicitWidth
-        color: "white"
-        radius: root.tokens.cornerRadiusControl
-        border.width: root.tokens.hairlineWidth
-        border.color: root.tokens.border
-        Accessible.role: Accessible.Graphic
-        Image {
-            id: codeImage
-            anchors.fill: parent
-            anchors.margins: 5
-            source: parent.imageSource
-            fillMode: Image.PreserveAspectFit
-            mipmap: true
         }
     }
 
@@ -239,6 +194,7 @@ Item {
                     titleText: qsTr("备用按键驱动")
                     descriptionText: qsTr("漏键或无反应时试用。")
                     inlineDescription: true
+                    showDivider: false
                     readonly property bool actionAvailable: !SettingsController.xiaomiButtonDriverBusy
                         && !SettingsController.remoteSelectionBusy && !SettingsController.configurationReadOnly
                         && !SettingsController.inputCaptureInUse && !SettingsController.voiceRuntimeBusy
@@ -256,7 +212,7 @@ Item {
                             text: qsTr("安装驱动")
                             enabled: backupDriverRow.actionAvailable && SettingsController.xiaomiButtonDriverAvailable
                                 && !SettingsController.xiaomiEnhancedKeys
-                            KeyNavigation.tab: backupDriverUninstall.enabled ? backupDriverUninstall : qqValue
+                            KeyNavigation.tab: backupDriverUninstall.enabled ? backupDriverUninstall : projectLink
                             onClicked: SettingsController.setXiaomiEnhancedKeys(true)
                         }
                         CompactButton {
@@ -267,7 +223,7 @@ Item {
                             text: qsTr("卸载驱动")
                             enabled: backupDriverRow.actionAvailable && (SettingsController.chromecastBackupPackageInstalled
                                 || SettingsController.xiaomiEnhancedKeys)
-                            KeyNavigation.tab: qqValue
+                            KeyNavigation.tab: projectLink
                             onClicked: SettingsController.setXiaomiEnhancedKeys(false)
                         }
                         HoverHandler { id: backupDriverHover }
@@ -282,46 +238,11 @@ Item {
                         }
                     }
                 }
-
-                FeedbackRow {
-                    id: qqRow
-                    objectName: "feedbackQqRow"
-                    titleText: qsTr("QQ群")
-                    editorData: [
-                        ContactValue {
-                            id: qqValue
-                            feedbackRow: qqRow
-                            text: "89641716"
-                            Accessible.name: qsTr("反馈QQ群") + " " + text
-                            KeyNavigation.tab: emailValue
-                        },
-                        UiLabel {
-                            id: qqNote
-                            tokens: root.tokens
-                            kind: noteKind
-                            Layout.fillWidth: true
-                            text: qsTr("· 仅用于反馈问题")
-                            transform: Translate { y: qqRow.textBaselineShift(qqNote) }
-                        }
-                    ]
-                }
-
-                FeedbackRow {
-                    id: emailRow
-                    objectName: "feedbackEmailRow"
-                    titleText: qsTr("邮箱")
-                    showDivider: false
-                    editorData: ContactValue {
-                        id: emailValue
-                        feedbackRow: emailRow
-                        Layout.maximumWidth: implicitWidth
-                        text: "w.jan@FOXmail.com"
-                        Accessible.name: qsTr("反馈邮箱") + " " + text
-                        KeyNavigation.tab: starLine
-                    }
-                }
             }
 
+            // MH-mic：上游这里是一个“支持”框，含 QQ 群、反馈邮箱、
+            // 给上游点星、推广作者的另一个项目，以及两枚微信/支付宝
+            // 打赏二维码。本改版全部移除，只保留许可证与本项目的地址。
             SectionFrame {
                 tokens: root.tokens
                 Layout.fillWidth: true
@@ -329,8 +250,9 @@ Item {
                 verticalPadding: root.tokens.spacingSmall
                 contentSpacing: 0
                 SettingsSectionTitle {
+                    objectName: "aboutSectionTitle"
                     tokens: root.tokens
-                    text: qsTr("支持")
+                    text: qsTr("简介")
                 }
                 GridLayout {
                     columns: 2
@@ -345,45 +267,21 @@ Item {
                         Layout.alignment: Qt.AlignTop
                     }
                     NumberLabel { text: "1." }
-                    ProjectLine {
-                        id: starLine
-                        objectName: "starProjectLine"
-                        target: "https://github.com/ZSTDJan/windows-remote-mic-app"
-                        linkTitle: qsTr("GitHub 为项目点亮免费的★")
-                        text: qsTr("本软件完全免费。如果MH-mic帮到了你，欢迎在 <a href='%1'>%2</a>，谢谢！").arg(target).arg(linkTitle)
-                        KeyNavigation.tab: shixuLine
+                    UiLabel {
+                        objectName: "licenseLine"
+                        tokens: root.tokens
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: qsTr("许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，完整条款见仓库内 LICENSE.md。")
                     }
                     NumberLabel { text: "2." }
                     ProjectLine {
-                        id: shixuLine
-                        objectName: "shixuProjectLine"
-                        target: "https://github.com/ZSTDJan/shixu"
-                        linkTitle: qsTr("「事序」")
-                        text: qsTr("也欢迎试试我的新作<a href='%1'>%2</a>，可以用它记待办、也可以跟进复杂项目&amp;事项进展。").arg(target).arg(linkTitle)
+                        id: projectLink
+                        objectName: "projectLinkLine"
+                        target: "https://github.com/vikingcabin/MH-mic"
+                        linkTitle: qsTr("github.com/vikingcabin/MH-mic")
+                        text: qsTr("项目地址：<a href='%1'>%2</a>").arg(target).arg(linkTitle)
                         KeyNavigation.tab: uninstallButton.visible ? uninstallButton : root.tabTarget
-                    }
-                    NumberLabel { text: "3." }
-                    UiLabel {
-                        tokens: root.tokens
-                        Layout.fillWidth: true
-                        objectName: "sponsorDescription"
-                        text: qsTr("如果你愿意支持后续开发，可以扫码赞助，金额随意。")
-                        wrapMode: Text.Wrap
-                    }
-                    RowLayout {
-                        Layout.row: 3
-                        Layout.column: 1
-                        spacing: root.tokens.spacingLarge
-                        SponsorCode {
-                            objectName: "wechatSponsorCode"
-                            imageSource: "images/sponsor-wechat.png"
-                            Accessible.name: qsTr("微信赞助二维码")
-                        }
-                        SponsorCode {
-                            objectName: "alipaySponsorCode"
-                            imageSource: "images/sponsor-alipay.png"
-                            Accessible.name: qsTr("支付宝赞助二维码")
-                        }
                     }
                 }
             }
