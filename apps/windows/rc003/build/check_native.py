@@ -75,7 +75,7 @@ def verify_artifact(directory: Path, receipt: dict) -> None:
     identity = module_from_spec(identity_spec)
     identity_spec.loader.exec_module(identity)
     runtime = directory / identity.WINDOWS_RUNTIME_DIRECTORY_NAME
-    helper = runtime / "RemoteMicRC003HidHelper.exe"
+    helper = runtime / identity.HID_HELPER_EXECUTABLE_NAME
     required = {name: record for name, record in receipt["modules"].items()
                 if name not in RETIRED_INPUT_MODULES}
     for file in runtime.rglob("*"):

@@ -8,6 +8,38 @@
 
 ---
 
+## [1.1.1] — 未发布
+
+### 修复 — 权限助手文件名与 `product_identity` 不同步
+
+**症状（开发期发现，用户侧无可见影响）。** `hid_elevation_windows.py` 的 `bundled_helper_path()` 拼出的路径永远指向一个包内不存在的文件：它用的是 `HELPER_EXE_NAME`，而该常量在 1.0.1 统一产品命名时被漏掉，仍固定为上游旧名 `RemoteMicRC003HidHelper.exe`；包里实际只有 `程序文件\MH-micHelper.exe`。
+
+后果链条：`bundled_helper_path(...).is_file()` 为假 → `inspect_installed_helper()` 一律返回 `HidHelperState(False, "bundled_helper_missing")` → `hidHelperIssueVisible`、`hidHelperRepairVisible`、`hidHelperRemovalVisible` 全部立不起来 → 设备页那两个“修复/移除按键映射权限”按钮永不出现。因为 `bundled_helper_offer_id()` 同样返回空串，安装链路从源头就走不通，所以也没有任何机器真正装上过这套受保护的助手，改名不留历史包袱。
+
+**改法。**
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/hid_elevation_windows.py` | 新增 `LEGACY_HELPER_EXE_NAME = "RemoteMicRC003HidHelper.exe"` 专供历史路径；`HELPER_EXE_NAME` 改为 `product_identity.HID_HELPER_EXECUTABLE_NAME`，改名回到单一真相源；`LEGACY_HELPER_RELATIVE_PATH`、`LEGACY_HELPER_BUNDLE_RELATIVE_PATH` 改用 `LEGACY_HELPER_EXE_NAME` |
+| `build/check_native.py` | 构建期校验的 helper 路径由硬编码旧名改为 `identity.HID_HELPER_EXECUTABLE_NAME`，否则该脚本会去读一个不存在的文件 |
+
+**刻意保留旧名的地方**：`LEGACY_HELPER_RELATIVE_PATH`（`%ProgramFiles%\RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe`）与 `LEGACY_HELPER_BUNDLE_RELATIVE_PATH`（老布局 `_internal\`）。这两处是用来识别上游安装残留的，改成新名反而会失配。
+
+**验证。**
+
+```text
+hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
+LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
+CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
+bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.0\程序文件\MH-micHelper.exe
+该路径是否是已存在的文件             = True
+bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
+helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe
+py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successfully
+```
+
+---
+
 ## [1.1.0] — 2026-12-26
 
 ### 新增 — 支持页显示版权与免责声明

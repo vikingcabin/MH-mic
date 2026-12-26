@@ -34,15 +34,21 @@ from . import hid_injection_diagnostics as injection_diagnostics
 
 
 LEGACY_TASK_NAME = r"\RemoteMic\RC003\HidTapInjector"
+# 上游历史文件名：只用于识别老安装留下的路径，不参与新布局。
+LEGACY_HELPER_EXE_NAME = "RemoteMicRC003HidHelper.exe"
+# 当前助手文件名以 product_identity 为单一真相源。1.0.1 改产品名时这里
+# 漏改，仍固定为旧名，于是 bundled_helper_path() 拼出的
+# <程序文件>\RemoteMicRC003HidHelper.exe 在包内并不存在，安装链路恒为
+# bundled_helper_missing。改为从 product_identity 取值后，改名只需改一处。
+HELPER_EXE_NAME = product_identity.HID_HELPER_EXECUTABLE_NAME
 LEGACY_HELPER_RELATIVE_PATH = (
-    Path("RemoteMic") / "RC003" / "HidHelper" / "RemoteMicRC003HidHelper.exe"
+    Path("RemoteMic") / "RC003" / "HidHelper" / LEGACY_HELPER_EXE_NAME
 )
 TASK_NAME_PREFIX = r"\RemoteMicRC003-HidTap-"
 PROTECTED_NAMESPACE = "HidHelperUsersV1"
 PROTECTED_RUNTIME_NAMESPACE = "HidRuntimeUsersV1"
 LOCAL_SERVICE_SID = "S-1-5-19"
-HELPER_EXE_NAME = "RemoteMicRC003HidHelper.exe"
-LEGACY_HELPER_BUNDLE_RELATIVE_PATH = Path("_internal") / HELPER_EXE_NAME
+LEGACY_HELPER_BUNDLE_RELATIVE_PATH = Path("_internal") / LEGACY_HELPER_EXE_NAME
 CURRENT_HELPER_BUNDLE_RELATIVE_PATH = (
     Path(product_identity.WINDOWS_RUNTIME_DIRECTORY_NAME) / HELPER_EXE_NAME
 )
