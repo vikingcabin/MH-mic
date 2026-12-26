@@ -5,3 +5,7 @@ apps/windows/rc003/scripts/collect-receiver-startup-report.cmd text eol=crlf
 
 # Preserve third-party license texts without treating upstream spacing as a project error.
 THIRD_PARTY_LICENSES/** -whitespace
+
+# 第三方驱动与二进制资产必须保持厂商原始字节：运行时与构建期都按 SHA-256 校验，
+# 任何换行规范化都会导致哈希失配，使 fetch-quarbor-driver.py / vb_cable_bundle 校验失败、构建 fail closed。
+apps/windows/rc003/build/third_party/** -text
