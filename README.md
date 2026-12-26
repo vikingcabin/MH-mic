@@ -6,6 +6,17 @@
 
 **当前版本：1.0.5** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
+> [!WARNING]
+> ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
+>
+> 本程序通过 Windows 的模拟按键（SendInput，合成输入事件）与 HID 事件注入来实现语音触发和按键映射。部分游戏的反作弊系统会把这类输入判定为异常操作，可能导致账号被限制或封禁。
+>
+> - 请勿在禁止第三方输入工具或宏的联机游戏中使用本程序；
+> - 请遵守你所使用游戏的用户协议与反作弊规则；
+> - 由此产生的一切后果由使用者自行承担，本项目不提供任何规避检测的手段。
+
+**与上游的差异**：本改版基于 ZSTDJan/windows-remote-mic-app v1.0.146 改造，逐项对照见 [三、和上游的差异一览](#三和上游的差异一览)。
+
 ---
 
 ## 一、这个项目从哪来
@@ -45,7 +56,7 @@
 | 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
 | 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址，无任何第三方链接与收款码 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.5\` |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.0.5\` |
 | 配置与日志目录 | `%LOCALAPPDATA%\RemoteMic\RC003` | **`%LOCALAPPDATA%\MH-mic`** |
 | 随包说明 | `说明与许可\` 含上游用户手册与已失效的诊断脚本 | `说明与许可\` 许可证与第三方声明全量随包，用户手册改写为 MH-mic 版 |
 
@@ -243,16 +254,16 @@ py -3.12 -m pip install pyinstaller==6.21.0
 ### 出包
 
 ```powershell
-cd D:\代码\windows-remote-mic-app-main\apps\windows\rc003
-py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --workpath 'D:\MH-MIC\.build' --noconfirm
+cd apps\windows\rc003      # 在仓库根目录执行
+py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`D:\MH-MIC\MH-mic 1.0.5\MH-mic 1.0.5.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\MH-mic 1.0.5\MH-mic 1.0.5.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.5'
 ```
 
 ### 第三方资产
@@ -268,7 +279,7 @@ pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
 ### 自检
 
 ```powershell
-$env:PYTHONPATH='D:\代码\windows-remote-mic-app-main\apps\windows\rc003\src'
+$env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
 py -3.12 -m ovb_rc003 --version      # 应输出 1.0.5
 ```
@@ -288,6 +299,11 @@ py -3.12 -m ovb_rc003 --version      # 应输出 1.0.5
 
 - **大版本与次版本（1.x、2.x）由项目所有者决定**——代表功能方向上的变化。
 - **修订号（1.0.x）由维护者按改动量自行编排**，规则：修 bug 递增末位；加功能但不动设备支持面也递增末位；新增设备或重构架构时等所有者定次版本。
+- **发布硬要求（每次 Release 都必须满足，不随版本调整）**：
+  1. Release 正文最顶部必须保留风险提示——「**游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。**」；
+  2. Release 正文必须附与上游 v1.0.146 的差异对照；
+  3. 资产必须能从本页直接下载，并给出 SHA-256；
+  4. 不得包含任何个人文件、个人路径或账号信息。
 
 ---
 

@@ -58,7 +58,7 @@ return Path(base) / APP_ID / PRODUCT_ID   # config_root()
 汇集动作交给新增的 `build/stage-notices.ps1`：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.5'
 ```
 
 脚本从仓库现有位置复制（不另存副本，避免两份内容漂移），任何一项缺失直接 `throw` 退出，不允许“少带一个也能出包”。产物里的 `说明与许可\` 共 24 个文件。
@@ -68,7 +68,7 @@ pwsh -File build\stage-notices.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.0.5'
 - `py -3.12 -m ovb_rc003 --version` → `1.0.5`
 - `--dry-run` → `all ovb_rc003 modules imported successfully`
 - 单元级校验：`config.config_root()` → `C:\Users\<用户>\AppData\Local\MH-mic`；`chromecast_hid_tap_windows._symbol_cache()` → `...\MH-mic\HidSymbols`；`element_navigation_control_windows._remote_mic_quicker_state_file()` → `...\MH-mic\quicker-navigation.json`
-- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.5\`（2151 个文件，205.7 MB）
+- 构建退出码 0，产物 `<输出目录>\MH-mic 1.0.5\`（2151 个文件，205.7 MB）
 - 启动后进程名为 `MH-mic 1.0.5`，`logs\app.log` 有新写入，`RemoteMic` 旧目录未复活
 - 全库复核：文本文件里不再有指向 `%LOCALAPPDATA%\RemoteMic` 的数据路径（本 CHANGELOG 的历史条目除外）
 
@@ -97,7 +97,7 @@ Python 侧的 `checkForApplicationUpdate()`、`showApplicationUpdate()` 以及�
 ### 验证
 
 - `--dry-run` 通过，`--version` → `1.0.4`
-- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.4\`
+- 构建退出码 0，产物 `<输出目录>\MH-mic 1.0.4\`
 - 启动后日志无 QML 报错
 - `qml/*.qml` 内 `updatesRow` / `deviceUsageLink` / `checkApplicationUpdateButton` 的 KeyNavigation 引用完整，无悬空 id
 
@@ -141,7 +141,7 @@ Python 侧的 `checkForApplicationUpdate()`、`showApplicationUpdate()` 以及�
 
 - `--dry-run` 通过，`--version` → `1.0.3`
 - 全库 grep `89641716` / `FOXmail` / `shixu` / `sponsor` 零命中（除本文件与 `ASSET_LICENSES.md` 的说明文字）
-- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.3\`
+- 构建退出码 0，产物 `<输出目录>\MH-mic 1.0.3\`
 - 启动后日志无 QML 报错
 
 ---
@@ -170,7 +170,7 @@ Python 侧的 `checkForApplicationUpdate()`、`showApplicationUpdate()` 以及�
 
 | 文件 | 操作 |
 |---|---|
-| `qml/TutorialPage.qml` | 删除文件（备份在 `D:\代码\_backup\TutorialPage.qml.bak`） |
+| `qml/TutorialPage.qml` | 删除文件（备份在 `_backup\TutorialPage.qml.bak`） |
 | `qml/main.qml` | 删除 `property var tutorialWindow`、`Component { id: tutorialComponent }`、`function openTutorial()` |
 | `qml/main.qml` | 删除导航项 `tutorialTabButton` 及其内部未读红点 |
 | `qml/main.qml` | 键盘导航改接：`voiceTabButton.KeyNavigation.tab` → `supportTabButton`，`supportTabButton.KeyNavigation.backtab` → `voiceTabButton` |
@@ -186,7 +186,7 @@ Python 侧的 `checkForApplicationUpdate()`、`showApplicationUpdate()` 以及�
 
 - `py -3.12 -m ovb_rc003 --dry-run` → all modules imported successfully
 - `py -3.12 -m ovb_rc003 --version` → `1.0.2`
-- PyInstaller 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.2\`
+- PyInstaller 构建退出码 0，产物 `<输出目录>\MH-mic 1.0.2\`
 - 实机启动：窗口标题 `MH-mic 1.0.2`，日志 `app_version: 1.0.2`、`runtime: frozen`、设备扫描 `state: success`，无任何 QML 报错
 - 截图核对：按键页顶部为单枚通栏「选择遥控器」按钮；导航栏仅剩 设备 / 按键 / 语音 / 支持
 
@@ -258,7 +258,7 @@ MH-mic 的第一个自用改版版本。基线为上游 `ZSTDJan/windows-remote-
 - 主程序：`MH-mic 1.0.1.exe`
 - 窗口标题 / 关于页标签：`MH-mic 1.0.1`
 - 权限助手：`程序文件\MH-micHelper.exe`
-- 产物目录：`D:\MH-MIC\MH-mic 1.0.1\`
+- 产物目录：`<输出目录>\MH-mic 1.0.1\`
 
 `build/RemoteMicRC003.spec` 第 70 行的 `HID_HELPER_NAME` 原本硬编码为 `RemoteMicRC003HidHelper`，与 `product_identity` 不同步，本版一并改为 `MH-micHelper`；`COLLECT(name=...)` 由硬编码 `RemoteMicRC003` 改为 `MAIN_EXECUTABLE_STEM`，使产物目录名跟随版本号。
 
@@ -340,7 +340,7 @@ MH-mic 的第一个自用改版版本。基线为上游 `ZSTDJan/windows-remote-
 
 ### 升级注意
 
-- 本版**不复用**上游发行版目录，全部产物在 `D:\MH-MIC\MH-mic 1.0.1\`。
+- 本版**不复用**上游发行版目录，全部产物在 `<输出目录>\MH-mic 1.0.1\`。
 - 配置文件仍在 `%LOCALAPPDATA%\RemoteMic\RC003\`（沿用上游路径，避免丢失已有设置）。当前配置里 `profile` 已是 `chromecast-remote`，无需迁移。
 - 如曾用小米遥控器，其设备档案已被移除，按键映射需重新在「按键」页配置。
 
