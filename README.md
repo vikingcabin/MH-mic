@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.0.3** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.0.4** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 ---
 
@@ -34,24 +34,24 @@
 
 ## 三、和上游的差异一览
 
-| 维度 | 上游 v1.0.146 | MH-mic 1.0.3 |
+| 维度 | 上游 v1.0.146 | MH-mic 1.0.4 |
 |---|---|---|
 | 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.3.exe` |
+| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.0.4.exe` |
 | 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
 | 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
-| 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**（避免把用户引去下载上游包覆盖本地改版） |
+| 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**；设备页「检查更新」按钮改为「打开项目」，直接打开本项目仓库 |
 | Chatterfly 联动 | 只能成功一次 | **可重复使用** |
 | 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
 | 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
 | 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址，无任何第三方链接与收款码 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.3\` |
+| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `D:\MH-MIC\MH-mic 1.0.4\` |
 
 ---
 
 ## 四、相对上游改了什么
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向。
 
 ### 1. 产品身份改造
 
@@ -64,7 +64,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.3`） |
+| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.0.4`） |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -84,7 +84,7 @@
 
 ### 3. 在线更新关闭
 
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.3），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
+上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.0.4），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
 
 处理方式：
 
@@ -119,6 +119,16 @@
 新的「简介」只留两项：**许可证** GPL-3.0-only（附一句“基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改”——这是 GPL 要求的出处声明，纯文本、不带链接），以及**本项目地址** `https://github.com/vikingcabin/MH-mic`，点击用系统浏览器打开。
 
 两枚二维码图片（`sponsor-wechat.png`、`sponsor-alipay.png`）是**从仓库里物理删除**的，不只是界面不显示；`ASSET_LICENSES.md` 中对应的来源记录与 QQ 群图记录同步删除。改完后整个界面层只剩这一个外链。
+
+### 8. 更新入口改向（1.0.4）
+
+1.0.1 把在线更新短路之后，设备页「通用设置 → 检查更新」那个按钮就变成了点了没反应的空按钮：它仍然调用 `checkForApplicationUpdate()`，而后者第一行就因 `ONLINE_UPDATE_ENABLED = False` 返回，只把底部状态条写成一句“不提供在线更新”。
+
+现在这个按钮改为「打开项目」，点击调 `SettingsController.openUsageGuide()`，用系统浏览器打开 `https://github.com/vikingcabin/MH-mic`。`openUsageGuide()` 取的是 `application_update.REPOSITORY_SLUG`，仓库坐标在 1.0.1 就已改成自己的。同一行的「GitHub 主页」文字链接走的也是这个函数，天然一致。
+
+底部提示文案跟着改：`UPDATE_DISABLED_TEXT` 现在是「MH-mic 自用改版不提供在线更新，点「打开项目」到 GitHub 获取最新构建。」
+
+Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没删，QML 已不再调用检查入口，但 `applicationUpdate*` 系列 Property 仍被 `main.qml` 的更新对话框引用，硬拆会牵动上百处绑定，收益为零。它们现在永不被触发。
 
 ---
 
@@ -175,7 +185,7 @@
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.0.3）
+        ├── VERSION                    ← 版本号（1.0.4）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -204,7 +214,7 @@ cd D:\代码\windows-remote-mic-app-main\apps\windows\rc003
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --workpath 'D:\MH-MIC\.build' --noconfirm
 ```
 
-产物：`D:\MH-MIC\MH-mic 1.0.3\MH-mic 1.0.3.exe` + `程序文件\`
+产物：`D:\MH-MIC\MH-mic 1.0.4\MH-mic 1.0.4.exe` + `程序文件\`
 
 ### 第三方资产
 
@@ -221,7 +231,7 @@ py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath 'D:\MH-MIC' --wor
 ```powershell
 $env:PYTHONPATH='D:\代码\windows-remote-mic-app-main\apps\windows\rc003\src'
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.0.3
+py -3.12 -m ovb_rc003 --version      # 应输出 1.0.4
 ```
 
 ---

@@ -17,7 +17,7 @@ from . import (
 from .settings_operations import _driver_action_active_event, _vb_cable_test_active_event
 
 # MH-mic 自用改版：在线更新整体关闭，此文案用于替换「正在检查更新」。
-UPDATE_DISABLED_TEXT = "MH-mic 自用改版不提供在线更新，升级请重新构建本地版本。"
+UPDATE_DISABLED_TEXT = "MH-mic 自用改版不提供在线更新，点「打开项目」到 GitHub 获取最新构建。"
 
 
 def connect_signals(ui) -> None:

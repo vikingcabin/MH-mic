@@ -8,6 +8,31 @@
 
 ---
 
+## [1.0.4] — 2026-12-26
+
+### 变更 — 设备页「检查更新」按钮改为「打开项目」
+
+上游该按钮点击后走 `checkForApplicationUpdate()` → GitHub API 拉 Releases，有新版本则弹窗下载。1.0.1 已经用 `ONLINE_UPDATE_ENABLED = False` 把整条链路短路，于是这个按钮点下去只会把底部状态条改成一句“不提供在线更新”，没有后续动作——一个点了没反应的按钮。
+
+现在改为直接调用 `SettingsController.openUsageGuide()`，用系统浏览器打开 `https://github.com/vikingcabin/MH-mic`。该函数取的是 `application_update.REPOSITORY_SLUG`，1.0.1 已把仓库坐标改成 `vikingcabin/MH-mic`。按钮文案由「检查更新 / 查看更新 / 检查中…」三态改为固定的「打开项目」；打开结果沿用 `_report_external_target` 上报，成功时底部显示「已打开：https://github.com/vikingcabin/MH-mic」。
+
+同一行的「GitHub 主页」文字链接走的也是 `openUsageGuide()`，本来就指向同一地址，未改。
+
+底部提示同步调整：`UPDATE_DISABLED_TEXT` 由「升级请重新构建本地版本」改为「点「打开项目」到 GitHub 获取最新构建。」
+
+### 没有删除的部分
+
+Python 侧的 `checkForApplicationUpdate()`、`showApplicationUpdate()` 以及整套下载/安装状态机（`settings_updates.py` 约 600 行）全部保留。QML 已不再调用检查入口，但 `applicationUpdate*` 系列 Property 仍被 `main.qml` 的更新对话框与后台状态机引用，整体拆除会牵动 `qt_settings_app.py` 上百处绑定，收益为零。它们现在处于“永不被触发”的状态。
+
+### 验证
+
+- `--dry-run` 通过，`--version` → `1.0.4`
+- 构建退出码 0，产物 `D:\MH-MIC\MH-mic 1.0.4\`
+- 启动后日志无 QML 报错
+- `qml/*.qml` 内 `updatesRow` / `deviceUsageLink` / `checkApplicationUpdateButton` 的 KeyNavigation 引用完整，无悬空 id
+
+---
+
 ## [1.0.3] — 2026-12-26
 
 界面与合规清理。

@@ -820,22 +820,13 @@ Item {
                         tokens: root.tokens
                         Layout.preferredWidth: root.deviceActionColumnWidth
                         compactMinimumWidth: tokens.buttonWidth4Chars
-                        text: SettingsController.applicationUpdateCheckBusy
-                            ? qsTr("检查中…")
-                            : (updatesRow.ready || SettingsController.applicationUpdateCanDownload
-                               || (SettingsController.standaloneDistribution && SettingsController.applicationUpdateDownloadBusy)
-                                ? qsTr("查看更新") : qsTr("检查更新"))
-                        enabled: !SettingsController.applicationUpdateBusy
-                            || (SettingsController.standaloneDistribution && SettingsController.applicationUpdateDownloadBusy)
+                        // MH-mic：自用改版不做在线更新（ONLINE_UPDATE_ENABLED 为 False，
+                        // 任何检查请求都会被短路），按钮直接打开本项目的 GitHub 仓库，
+                        // 与左侧「GitHub 主页」同一地址，打开与状态提示由 openUsageGuide 处理。
+                        text: qsTr("打开项目")
                         KeyNavigation.backtab: deviceUsageLink
                         KeyNavigation.tab: autoDownloadSwitch.visible ? autoDownloadSwitch : launchAtLoginSwitch
-                        onClicked: {
-                            if (updatesRow.ready || SettingsController.applicationUpdateCanDownload
-                                    || SettingsController.applicationUpdateDownloadBusy)
-                                SettingsController.showApplicationUpdate()
-                            else
-                                SettingsController.checkForApplicationUpdate()
-                        }
+                        onClicked: SettingsController.openUsageGuide()
                     }
                 }
 
