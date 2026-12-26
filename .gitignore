@@ -1,0 +1,19 @@
+.build/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+apps/windows/rc003/build/cython-stage/
+apps/windows/rc003/build/cython-work/
+
+# Local project-control records are not part of the public source release.
+docs/*
+!docs/screenshots/
+!docs/screenshots/settings-connection.png
+!docs/screenshots/settings-buttons.png
+AGENTS.md
+
+# 上游 build 脚本按需拉取的第三方二进制资产，不纳入版本库
+apps/windows/rc003/build/third_party/
+apps/windows/rc003/src/ovb_rc003/frida_assets/
