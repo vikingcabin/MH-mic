@@ -2,7 +2,7 @@
 # 汇集到产物根目录的“说明与许可”文件夹。
 #
 # 用法：
-#   pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.0.5'
+#   pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.0'
 #
 # 设计原则：
 # 1. 许可证与声明一律从仓库现有位置复制，不在这里另存副本，避免两份内容漂移；

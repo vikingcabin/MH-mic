@@ -284,6 +284,32 @@ Item {
                         KeyNavigation.tab: uninstallButton.visible ? uninstallButton : root.tabTarget
                     }
                 }
+
+                // 版权与免责：GPL-3.0 第 5(d) 条要求交互界面显示 Appropriate
+                // Legal Notices，其第 0 条定义包含「适当的版权声明」与「无担保
+                // 声明、可按本许可证分发、如何查看许可证副本」三件事。这里用
+                // 次要色收在分割线下方，不占编号列表，也不抢许可证的位置。
+                Rectangle {
+                    objectName: "aboutLegalDivider"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: root.tokens.rowHorizontalPadding
+                    Layout.rightMargin: root.tokens.rowHorizontalPadding
+                    Layout.topMargin: root.tokens.spacingSmall
+                    Layout.bottomMargin: root.tokens.spacingSmall
+                    implicitHeight: root.tokens.structuralDividerWidth
+                    color: root.tokens.rowDivider
+                }
+                UiLabel {
+                    objectName: "aboutCopyrightNotice"
+                    tokens: root.tokens
+                    color: tokens.textSecondary
+                    Layout.fillWidth: true
+                    Layout.leftMargin: root.tokens.rowHorizontalPadding
+                    Layout.rightMargin: root.tokens.rowHorizontalPadding
+                    Layout.bottomMargin: root.tokens.spacingSmall
+                    wrapMode: Text.Wrap
+                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，上游版权归 Remote Mic contributors。本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见仓库内 LICENSE.md。")
+                }
             }
 
             CompactButton {

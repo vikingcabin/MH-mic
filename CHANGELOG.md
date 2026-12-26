@@ -8,6 +8,32 @@
 
 ---
 
+## [1.1.0] — 2026-12-26
+
+### 新增 — 支持页显示版权与免责声明
+
+**背景。** 「支持 → 简介」此前只有「许可证」「项目地址」两条。GPL-3.0 第 5 条 (d) 要求交互界面显示 *Appropriate Legal Notices*（适当的法律声明），第 0 条对该词的定义包含三项：显示适当的版权声明、声明不提供担保、告知可按本许可证分发以及如何查看许可证副本。原界面缺版权行与无担保声明，是实质缺口。
+
+**改法。**
+
+- `qml/SupportPage.qml`：编号列表下方新增分割线 `aboutLegalDivider`（`tokens.rowDivider`，高度 `structuralDividerWidth`）与次要色小字块 `aboutCopyrightNotice`（`tokens.textSecondary`，`Text.Wrap`），内容为：
+
+  ```text
+  Copyright © 2026 vikingcabin
+  作者：GitHub 上的 vikingcabin · github.com/vikingcabin
+  本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，上游版权归 Remote Mic contributors。
+  本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见仓库内 LICENSE.md。
+  ```
+
+  未新增样式常量，未进入 Tab 焦点链，`lastFocusItem` / `postLogFocusItem` 保持原样。
+- `COPYRIGHT.md`：从单段改为「上游」「本改版」「许可」三节。上游节保留 `Copyright (C) 2026 Remote Mic contributors` 与来源链（`nijez/open-voice-bridge` → `HD838A/remote-mic-app` → `ZSTDJan/windows-remote-mic-app` v1.0.146）；本改版节新增 `Copyright © 2026 vikingcabin`、`Author: vikingcabin on GitHub`、修改起始时间与改动范围。
+
+**边界。** `LICENSE.md` 一字未改（GPL 全文自带「changing it is not allowed」）。没有添加「禁止商用」「转载须授权」一类附加条款——那属于第 10 条禁止的 *further restrictions*（进一步限制）。上游版权声明全部保留，署名与其并存而非覆盖：GPL-3.0 第 4、5 条要求分发时保留上游全部版权与许可声明，第 5 条 (a) 要求显著声明「已修改」并给出日期。
+
+**版本号。** 按本文件的编排规则，次版本号由项目所有者决定：本次改动落在用户可见界面与版权声明的呈现上，定为 `1.1.0`，`VERSION` 由 `1.0.6` 升为 `1.1.0`。
+
+---
+
 ## [1.0.6] — 2026-12-26
 
 ### 修复 — 「应用自带语音」对豆包电脑版与 WorkBuddy 完全无响应
