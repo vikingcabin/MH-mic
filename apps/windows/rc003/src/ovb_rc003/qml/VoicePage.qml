@@ -1120,7 +1120,7 @@ Item {
                     }
                 }
 
-                Flow {
+                RowLayout {
                     objectName: "nativeAppVoiceButtons"
                     Layout.fillWidth: true
                     Layout.leftMargin: root.tokens.rowHorizontalPadding
@@ -1199,6 +1199,17 @@ Item {
                             active: codexNativeVoiceButton.hovered
                             text: codexNativeVoiceButton.recordingModeHint
                         }
+                    }
+
+                    UiLabel {
+                        objectName: "nativeAppVoiceCableHint"
+                        tokens: root.tokens
+                        kind: noteKind
+                        color: root.tokens.textSecondary
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        wrapMode: Text.Wrap
+                        text: qsTr("请把系统默认麦克风输入设为 CABLE Output (VB-Audio Virtual Cable)，否则这里开启的应用收不到声音。")
                     }
                 }
             }

@@ -43,7 +43,7 @@ class Preset:
 DOUBAO = Preset(
     "doubao_chat", "豆包电脑版", "doubao_chat_voice_enabled", "doubao.exe",
     "local_webcontents/biz/biz.pak",
-    "F0AED5931A6399EFB6A4F1F5C3CDD8FD4D5D72023D783462103B5676908E01B8", 285,
+    "9EA3EFECBFE8BC8C65D7E221F60F927A364387932B62748E4763E5D173409D9E", 285,
 )
 # These UI Automation controls have no stable public automation IDs.
 CODEX = Preset(
@@ -54,7 +54,7 @@ CODEX = Preset(
 WORKBUDDY = Preset(
     "workbuddy", "WorkBuddy", workbuddy_voice.ENABLED_SETTING, "workbuddy-app.exe",
     "resources/app.asar",
-    "8C2D0F605073D1C3BFF211CB5DF86CBBD257F0954F81AC6665F5C60F49C4301E",
+    "986CD12E2FF36D8752B304EBF5AE260A05EEC1D8CB60BA7685E5AD665D5E9CAD",
 )
 PRESETS = {preset.provider: preset for preset in (DOUBAO, CODEX, WORKBUDDY)}
 

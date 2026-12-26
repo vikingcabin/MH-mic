@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ctypes as C
 from ctypes import wintypes as W
-import os
 from pathlib import Path
 import re
 from uuid import UUID
@@ -142,14 +141,24 @@ def recognized_installation(image: Path, pid: int, provider: str) -> bool:
                     and image.parent.parent.name.casefold() == package.casefold()
                     and image.parent.name.casefold() == "app" and image.name.casefold() == "chatgpt.exe")
         if provider == "workbuddy":
-            root = Path(os.environ["ProgramFiles"]) / "WorkBuddy" / "versions"
-            if (image.parent.parent != root or image.name.casefold() != "workbuddy-app.exe"
-                    or not re.fullmatch(r"\d+(?:\.\d+){2,3}", image.parent.name)):
+            # Match the installed layout instead of a fixed drive: the app can
+            # sit under any Program Files root (C:, D:, or a relocated one).
+            if (image.name.casefold() != "workbuddy-app.exe"
+                    or not re.fullmatch(r"\d+(?:\.\d+){2,3}", image.parent.name)
+                    or image.parent.parent.name.casefold() != "versions"
+                    or image.parent.parent.parent.name.casefold() != "workbuddy"):
                 return False
             product = "WorkBuddy"
         elif provider == "doubao_chat":
-            root = Path(os.environ["LOCALAPPDATA"]) / "Doubao" / "Application" / "app"
-            if image != root / "Doubao.exe":
+            # Current builds install as <root>\Doubao\app\Doubao.exe; older ones
+            # added an "Application" level. Accept both layouts on any drive.
+            parent = image.parent.parent.name.casefold()
+            layout = (image.name.casefold() == "doubao.exe"
+                      and image.parent.name.casefold() == "app"
+                      and (parent == "doubao"
+                           or (parent == "application"
+                               and image.parent.parent.parent.name.casefold() == "doubao")))
+            if not layout:
                 return False
             product = "Doubao"
         else:

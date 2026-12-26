@@ -8,6 +8,68 @@
 
 ---
 
+## [1.0.6] — 2026-12-26
+
+### 修复 — 「应用自带语音」对豆包电脑版与 WorkBuddy 完全无响应
+
+**症状。** 在「语音 → 应用自带语音」勾上「豆包」或「WorkBuddy」后，按遥控器语音键什么都不发生：应用自带的语音界面不出现，Chatterfly 也不被拉起。因为这条路径是失败关闭（fail-closed）的——只要判定"当前前台属于受支持的应用且开关为开"，就绝不回落到默认语音程序。
+
+**根因 A：安装路径写死。** `app_voice_identity.recognized_installation()` 用环境变量拼绝对路径比对：
+
+```python
+root = Path(os.environ["ProgramFiles"]) / "WorkBuddy" / "versions"
+root = Path(os.environ["LOCALAPPDATA"]) / "Doubao" / "Application" / "app"
+```
+
+应用装在非系统盘时 `ProgramFiles` 仍是 `C:\Program Files`，比对必然失败。豆包新版还把目录层级从 `<根>\Doubao\Application\app\` 改成了 `<根>\Doubao\app\`，多一层 `Application` 的老写法同时失效。两条路径都不匹配，日志里表现为 `stage:identity_rejected`、`identity:unverified`。
+
+**根因 B：渲染器哈希过期。** 两个 `Preset` 里写死了渲染器文件的 SHA-256（豆包 `local_webcontents/biz/biz.pak`、WorkBuddy `resources/app.asar`）。应用一更新这两个文件就变，`known_build` 不再成立。
+
+**根因 C：录音端点没指向虚拟声卡。** 修好 A、B 后按钮已能点中、应用也确实开始录音，但日志同时出现：
+
+```text
+received_frames:213, decoded_samples:54340     ← 遥控器声音收到了
+written_frames:0,  written_samples:0           ← 一帧都没写出去
+active_count:0, other_active_inputs:1          ← 有一个录音会话，但不是虚拟声卡
+```
+
+`app_voice_controls._AppCaptureWatch.read_capture()` 只接受 `_is_cable_capture()` 判定为虚拟声卡的会话，其余一律计为「其他输入」。应用当时用的是真实麦克风，音频没有可写入的落点，于是声音全部丢弃。
+
+**改法。**
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/app_voice_identity.py` | `recognized_installation()` 的 `workbuddy` 与 `doubao_chat` 分支改为**结构匹配**：不再读取 `ProgramFiles` / `LOCALAPPDATA`，改为校验文件名 + 父目录是否为版本号 + 祖父目录是否为 `versions` / `app` + 曾祖父目录是否为产品名。豆包同时接受 `Doubao\app` 与 `Doubao\Application\app` 两种层级。删除因此不再使用的 `import os` |
+| `src/ovb_rc003/app_voice_controls.py` | `DOUBAO.renderer_sha256`、`WORKBUDDY.renderer_sha256` 更新为本机实测当前值 |
+| `src/ovb_rc003/qml/VoicePage.qml` | 「应用自带语音」按钮行由 `Flow` 改为 `RowLayout`，三个开关右侧新增提示：需把系统默认麦克风输入设为 `CABLE Output`，否则这里开启的应用收不到声音 |
+| `src/ovb_rc003/qml/main.qml` | 默认窗口高度 560 → 700 |
+| `src/ovb_rc003/VERSION` | 1.0.5 → 1.0.6 |
+
+**安全侧没有放松。** 结构匹配只放宽了"装在哪"，没有放宽"是不是这个程序"：签名主体、`ProductName` 白名单校验保持不变，`C:\Windows\explorer.exe`、`notepad.exe` 这类负例实测仍全部拒绝。
+
+**验证。** 同一支遥控器、同一个按键，修复前后同一次尝试的日志对比：
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| 绑定状态 `state` | `waiting` | `tracking` |
+| `bound_present` | false | true |
+| 活跃录音会话 `active_count` | 0 | 1 |
+| 非虚拟声卡输入 `other_active_inputs` | 1 | 0 |
+| 写入帧 `written_frames` | 0 | 29（45448 样本） |
+| `failed_frames` | — | 0 |
+
+`app_voice_start` 三个阶段（`started`、`stage`、`identity`）全部正常，豆包与 WorkBuddy 的本机冒烟测试均能正常识别语音。
+
+### 变更 — 默认窗口高度适配最长页面
+
+原默认尺寸 720×560 下，「语音」页的「测试验证」模块与「按住型录音期间…」提示需要滚动才能看到，不熟悉滚轮的场景会以为内容只有这些。实测该页完整内容在 720×693 内可全部显示，默认高度调整为 700，留 7 像素余量避免压线出现滚动条。其他页面内容更短，底部会留白，可手动缩小。
+
+### 变更 — 随包使用说明同步
+
+`说明与许可\使用说明.txt` 版本号改为 1.0.6，首次使用顺序中补充：使用「应用自带语音」前需把系统默认麦克风输入设为 `CABLE Output`，并在差异摘要中补记 1.0.6 的三项改动。
+
+---
+
 ## [1.0.5] — 2026-12-26
 
 ### 变更 — 配置与日志目录迁到 `%LOCALAPPDATA%\MH-mic`

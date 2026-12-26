@@ -114,6 +114,10 @@ Get-FileHash -Algorithm SHA256 .\RemoteMicRC003-<版本号>-portable-unsigned.zi
 
 `CABLE Input` 是无线麦写入声音的一侧，`CABLE Output` 是转文字软件读取麦克风的一侧，不能选反。
 
+使用「语音 → 应用自带语音」里的 WorkBuddy、豆包、Codex 时，除让这些程序自身使用 `CABLE Output`，
+还要把 Windows 的**默认麦克风输入**也设为 `CABLE Output (VB-Audio Virtual Cable)`。漏掉这一步的表现是：
+目标程序会弹出语音界面，但录不到内容、松手后没有文字。
+
 遥控器的使用方式：
 
 - 按住型：按住话筒键说话，松开结束；小米和谷歌均支持。
