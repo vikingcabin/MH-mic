@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.1.1** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.1.2** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -80,7 +80,7 @@
 | `WINDOWS_PRODUCT_NAME` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `MH-mic` |
-| `VERSION` | `1.1.1` |
+| `VERSION` | `1.1.2` |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别旧版本的历史布局（老版本运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -275,7 +275,7 @@ py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successf
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.1.1）
+        ├── VERSION                    ← 版本号（1.1.2）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -304,18 +304,18 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\MH-mic 1.1.1\MH-mic 1.1.1.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\MH-mic 1.1.2\MH-mic 1.1.2.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.1'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.2'
 ```
 
 打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
 
 ```powershell
-pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.1'
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.2'
 ```
 
 它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
@@ -335,7 +335,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.1
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.1.1
+py -3.12 -m ovb_rc003 --version      # 应输出 1.1.2
 ```
 
 ---
