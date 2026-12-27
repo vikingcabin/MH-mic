@@ -202,7 +202,7 @@ Python 侧那套下载 / 安装状态机（`settings_updates.py` 约 600 行）�
 
 **窗口高度。** 原 720×560 下「语音」页的「测试验证」模块与「按住型录音期间…」提示需要滚轮才能看到。实测该页完整内容在 720×693 内即可全部显示，默认高度取 700，留 7 像素余量避免压线出滚动条。其他页面更短，底部留白，可手动缩小。
 
-### 11. 支持页版权与免责声明（1.1.0）
+### 11. 支持页版权与免责声明（1.1.0，1.1.2 补许可入口）
 
 「支持 → 简介」原先只有两条：许可证、项目地址。GPL-3.0 第 5 条 (d) 要求交互界面显示 *Appropriate Legal Notices*（适当的法律声明），而第 0 条对它的定义包含三件事：显示适当的版权声明、声明不提供担保、告知可按本许可证分发以及如何查看许可证副本。原界面缺版权行与无担保声明，属于实质缺口，不只是排版问题。
 
@@ -211,12 +211,16 @@ Python 侧那套下载 / 安装状态机（`settings_updates.py` 约 600 行）�
 ```text
 Copyright © 2026 vikingcabin
 作者：GitHub 上的 vikingcabin · github.com/vikingcabin
-本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.md。
+本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.txt。
 ```
+
+末句里的「说明与许可」与「LICENSE.txt」是链接：点前者用资源管理器打开程序目录下的「说明与许可」文件夹，点后者直接打开该文件。编号 1 的许可行只保留「许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。」，原先跟在后面的「完整条款见…」与本块重复，已删。链接文字用随包实际文件名 `LICENSE.txt`——仓库里是 `LICENSE.md`，`build/stage-notices.ps1` 复制时改名为 `.txt`，包里没有 `.md`。
 
 | 文件 | 改动 |
 |---|---|
-| `qml/SupportPage.qml` | 简介模块新增 `aboutLegalDivider`（`tokens.rowDivider` + `structuralDividerWidth`）与 `aboutCopyrightNotice`（`tokens.textSecondary`、`Text.Wrap`），不新增任何样式常量，不进入 Tab 焦点链 |
+| `qml/SupportPage.qml` | 简介模块新增 `aboutLegalDivider`（`tokens.rowDivider` + `structuralDividerWidth`）与 `aboutCopyrightNotice`（`tokens.textSecondary`、`Text.Wrap`），不新增任何样式常量；1.1.2 起该块用 `Text.StyledText` 承载两个链接并进入 Tab 焦点链 |
+| `settings_desktop.py` | `notices_directory()` 定位「说明与许可」目录（frozen 取 exe 所在目录，开发态取 `apps/windows/rc003`）；`notices_license_path()` 在发行包里取 `LICENSE.txt`，开发态回落到仓库根 `LICENSE.md`；`open_notices_folder()` / `open_notices_license()` 经 `shell_targets.open_external_target` 打开，失败时把原因写进支持页状态栏而非抛异常 |
+| `qt_settings_app.py` | `openNoticesFolder()`、`openNoticesLicense()` 两个 slot 供 QML 调用 |
 | `COPYRIGHT.md` | 重写为分节结构，写明版权归属、修改起始时间与改动范围 |
 
 **没有做的事**：`LICENSE.md` 一字未改（GPL 全文自带「不许改动」），也没有添加任何「禁止商用」「转载须授权」之类的附加条款——那属于第 7 条之外、第 10 条明确禁止的 *further restrictions*（进一步限制），加了就等于违反本许可证。
