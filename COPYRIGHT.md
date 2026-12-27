@@ -1,6 +1,6 @@
 # Copyright
 
-**MH-mic** · 谷歌 Chromecast 遥控器 Windows 客户端
+**无线麦MH-mic** · 谷歌 Chromecast 遥控器 Windows 客户端
 
 ## 上游
 
@@ -20,7 +20,8 @@ Copyright © 2026 vikingcabin (https://github.com/vikingcabin)
 
 Author: vikingcabin on GitHub
 
-修改部分版权归 vikingcabin，自 2026-12 起，包括：产品更名为 MH-mic、设备支持
+修改部分版权归 vikingcabin，自 2026-12 起，包括：产品更名为 MH-mic（1.1.4 起
+显示名与可执行文件名前加「无线麦」，内部标识不变）、设备支持
 裁剪为谷歌 Chromecast 遥控器、关闭在线更新并把入口改为打开本项目、修复
 Chatterfly 语音输入只能拉起一次、配置与日志目录迁至 `%LOCALAPPDATA%\MH-mic`、
 恢复应用自带语音、支持页清理与版权声明、界面适配。逐版本改动见

@@ -1196,7 +1196,8 @@ def _load_qt_classes() -> dict:
         _DEVICE_PAGE_INDEX = 0
         _BUTTONS_PAGE_INDEX = 1
         _VOICE_PAGE_INDEX = 2
-        _SUPPORT_PAGE_INDEX = 3
+        _TUTORIAL_PAGE_INDEX = 3
+        _SUPPORT_PAGE_INDEX = 4
         _DESKTOP_BEHAVIOR_PAGE_INDEX = _DEVICE_PAGE_INDEX
         _KEY_DETECTION_TIMEOUT_SECONDS = key_detection_bridge.STALE_AFTER_SECONDS
         _KEY_DETECTION_USAGE_TO_BUTTON = {

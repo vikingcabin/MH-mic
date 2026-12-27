@@ -8,6 +8,44 @@
 
 ---
 
+## [1.1.4] — 2026-12-27
+
+### 变更 — 显示名加「无线麦」前缀，导航恢复「教程」页
+
+**改名。** 界面标题与可执行文件名统一为 `无线麦MH-mic`：窗口标题显示「无线麦MH-mic 1.x.x」，可执行文件为 `无线麦MH-mic 1.x.x.exe`，便携目录同名。窗口标题、exe 名、目录名、PE 版本资源本来都从 `product_identity.DISPLAY_NAME` 派生，改一处即可全线跟随。
+
+**保持不动的三处。** 配置目录仍是 `%LOCALAPPDATA%\MH-mic`（改了等于丢设置与按键映射）；权限助手仍是 `MH-micHelper.exe`（1.1.1 刚收敛到单一来源，再改名要重走一遍 legacy 识别）；内部标识（`ovb_rc003`、互斥量、管道名、窗口类名）不变。
+
+**旧名兼容。** 新增 `PREVIOUS_WINDOWS_PRODUCT_NAME = "MH-mic"`，与当前产品名共用「名字 + 版本号.exe」识别规则。否则上一版写下的权限助手消费者标记（记录的是 `MH-mic 1.1.x.exe`）会被判成未知状态。
+
+**教程页回归。** 1.0.3 删掉的是上游那个空白的「教程」独立窗口。本版重新加入，作为页面堆栈里的正式一页，位置在「语音」之后、「支持」之前；内容按本程序结构重写为三段：开始之前（系统要求、杀软拦截、VB-CABLE 要重启）、第一步 · 让遥控器连上电脑（5 步）、第二步 · 把语音打通（7 步 + 一条排错提示）。页面底部两枚按钮可直接跳到设备页与语音页。
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/product_identity.py` | `DISPLAY_NAME` 改为 `无线麦MH-mic`；新增 `PREVIOUS_WINDOWS_PRODUCT_NAME`；`recognized_windows_executable_layout()` 改为遍历两个前缀的正则 |
+| `src/ovb_rc003/qt_settings_app.py` | 新增 `_TUTORIAL_PAGE_INDEX = 3`，`_SUPPORT_PAGE_INDEX` 由 3 改为 4 |
+| `src/ovb_rc003/qml/TutorialPage.qml` | 新增 |
+| `src/ovb_rc003/qml/main.qml` | 导航插入「教程」项；`currentPageItem()`、状态栏判断、`supportPageLoader.active`、焦点链同步改号 |
+| `apps/windows/rc003/说明与许可/使用说明.txt` | 按 1.1.4 与五页结构重写，去掉「与上游的差异」整节，补诊断日志开关行为 |
+| `COPYRIGHT.md` | 产品名同步为「无线麦MH-mic」，并注明 1.1.4 起加前缀、内部标识不变 |
+| `README.md` | 新增第 14 项；命名表、版本引用、产物路径同步 |
+
+**验证。**
+
+```text
+presentation_label  无线麦MH-mic 1.1.4
+executable_name     无线麦MH-mic 1.1.4.exe
+识别：无线麦MH-mic 1.1.4.exe → current ；MH-mic 1.1.3.exe → current
+      RemoteMicRC003.exe → legacy ；随便.exe → None
+离屏 QML 编译：TutorialPage.qml Ready，main.qml Ready
+教程页实例化：23 个 objectName 控件全部命中
+py -3.12 -m ovb_rc003 --version → 1.1.4
+```
+
+**踩坑记录。** 双前缀识别第一版写成生成器表达式，只能遍历一次，第二次调用就失效；改为 `tuple(...)` 才稳定。这类错误编译期查不出来。
+
+---
+
 ## [1.1.3] — 2026-12-27
 
 ### 修复 — 关闭「诊断日志」开关后仍在后台写入 `app.log` 与故障报告

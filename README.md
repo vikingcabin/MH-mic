@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.1.3** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.1.4** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -67,7 +67,7 @@
 
 ## 三、关键实现说明
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包说明，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复，第 13 项是 1.1.3 的日志开关即时停止。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包说明，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复，第 13 项是 1.1.3 的日志开关即时停止，第 14 项是 1.1.4 的显示名改名与教程页回归。
 
 ### 1. 产品身份与命名的单一来源
 
@@ -75,14 +75,16 @@
 
 | 常量 | 当前值 |
 |---|---|
-| `DISPLAY_NAME` | `MH-mic` |
+| `DISPLAY_NAME` | `无线麦MH-mic` |
 | `WINDOWS_EDITION_NAME` | `""`（不区分版式后缀） |
-| `WINDOWS_PRODUCT_NAME` | `MH-mic` |
+| `WINDOWS_PRODUCT_NAME` | `无线麦MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `MH-mic` |
-| `VERSION` | `1.1.3` |
+| `VERSION` | `1.1.4` |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别旧版本的历史布局（老版本运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
+
+`PREVIOUS_WINDOWS_PRODUCT_NAME = "MH-mic"` 同样只用做兼容：1.1.4 起显示名加了「无线麦」前缀，旧前缀仍要能被认成当前布局，否则上一版写下的权限助手消费者标记会被一律判为未知状态。两个前缀共用同一套「名字 + 版本号.exe」识别规则。
 
 命名统一覆盖 **29 个文件、128 处** 文案，涵盖 Qt 界面（`main.qml`、`SupportPage.qml`、`DevicePage.qml` 等）、错误提示、日志压缩包命名、安装脚本与便携版说明。
 
@@ -302,6 +304,53 @@ set_application_log_enabled(False) 返回 True
 
 **边界。** 关闭期间发生的问题不会留下任何本地证据，重新打开后恢复记录，但不会补写关闭期间的内容；已写出的文件不会被自动删除，需要清理就手动删 `%LOCALAPPDATA%\MH-mic\logs`。
 
+### 14. 显示名加「无线麦」前缀，教程页回到导航（1.1.4）
+
+**改名。** `DISPLAY_NAME` 由 `MH-mic` 改为 `无线麦MH-mic`，顺带把窗口标题、可执行文件名、便携目录名、PE 版本资源一起带动，因为这几项全部由 `product_identity.py` 派生：
+
+```text
+presentation_label       无线麦MH-mic 1.1.4
+executable_name          无线麦MH-mic 1.1.4.exe
+portable_folder_name     无线麦MH-mic 1.1.4
+```
+
+**刻意不动的三处**：
+
+| 项 | 保持 | 原因 |
+|---|---|---|
+| 配置目录 `%LOCALAPPDATA%\MH-mic` | 不改 | 改了等于把用户设置、按键映射、日志全部丢掉 |
+| 权限助手 `MH-micHelper.exe` | 不改 | 1.1.1 刚把它收敛到单一真相源，再改名会重走一遍 legacy 识别链 |
+| 内部标识（`ovb_rc003`、互斥量、管道名、窗口类名） | 不改 | 进程间通信与旧安装兼容依赖它们，且不显示在界面上 |
+
+改名带出一个真问题：`recognized_windows_executable_layout()` 只认当前产品名，旧前缀的 exe 会被判成「不认识的程序」，上一版写在用户目录里的权限助手消费者标记（记录的是 `MH-mic 1.1.x.exe`）就会一律落到 `UNKNOWN`。所以新增 `PREVIOUS_WINDOWS_PRODUCT_NAME = "MH-mic"`，两个前缀共用同一套识别规则，旧标记继续有效。
+
+**踩到的坑**：第一版把两个正则写成生成器表达式 `(re.compile(...) for name in (...))`，生成器只能遍历一次——第一次调用返回 `current`，第二次就变 `None`。改成 `tuple(...)` 后稳定。这种错误 `py_compile` 查不出来，只有连调两次才会暴露。
+
+**教程页。** 1.0.3 曾把上游那个空白的「教程」独立窗口连同导航项一起删掉；1.1.4 重新加回，但换成页面堆栈里的正式一页，内容按本程序的五页结构重写：
+
+| 项 | 改动 |
+|---|---|
+| `qml/TutorialPage.qml` | 新增，三段：开始之前 / 第一步 · 让遥控器连上电脑 / 第二步 · 把语音打通，底部两枚按钮跳设备页与语音页 |
+| `qml/main.qml` | 导航插入「教程」项（设备 0、按键 1、语音 2、教程 3、支持 4）；`currentPageItem()`、状态栏空文案判断、`supportPageLoader.active`、焦点链同步改号 |
+| `qt_settings_app.py` | 新增 `_TUTORIAL_PAGE_INDEX = 3`，`_SUPPORT_PAGE_INDEX` 由 3 改为 4；`_page_feedback` 列表按 `_SUPPORT_PAGE_INDEX + 1` 自动扩到 5 项，`set_active_page_index()` 的钳制上限自动跟随 |
+
+页面索引全部通过常量引用（`ui._SUPPORT_PAGE_INDEX`），没有散落的字面量 3，所以 Python 侧只动两个常量。
+
+**验证。**
+
+```text
+QML 编译（离屏，注册哑元单例）：TutorialPage.qml status=Ready，main.qml status=Ready
+教程页实例化：23 个 objectName 控件全部命中，缺失 0
+firstFocusItem  = tutorialOpenDeviceButton
+lastFocusItem   = tutorialOpenVoiceButton
+命名识别：无线麦MH-mic 1.1.4.exe → current，MH-mic 1.1.3.exe → current
+          RemoteMicRC003.exe → legacy，随便.exe → None
+重复调用三次稳定：current / current
+py -3.12 -m ovb_rc003 --version → 1.1.4
+```
+
+**顺带修掉的文档债。** 随包 `说明与许可\使用说明.txt` 还停在 1.1.1：标题写着旧名、正文有「本改版与上游的差异」整节、首次使用只有六步。本版按当前五页结构与三步上手重写，并补上「诊断日志」开关关闭即停写的行为说明。
+
 ---
 
 ## 四、目录结构
@@ -323,7 +372,7 @@ set_application_log_enabled(False) 返回 True
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.1.3）
+        ├── VERSION                    ← 版本号（1.1.4）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -352,18 +401,18 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\MH-mic 1.1.3\MH-mic 1.1.3.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\无线麦MH-mic 1.1.4\无线麦MH-mic 1.1.4.exe` + `程序文件\` + `说明与许可\`（2152 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.3'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
 ```
 
 打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
 
 ```powershell
-pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.3'
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
 ```
 
 它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
@@ -383,7 +432,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.3
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.1.3
+py -3.12 -m ovb_rc003 --version      # 应输出 1.1.4
 ```
 
 ---

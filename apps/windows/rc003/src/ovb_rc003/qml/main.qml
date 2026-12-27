@@ -104,6 +104,8 @@ ApplicationWindow {
             return buttonsPage()
         if (tabBar.currentIndex === 2)
             return voicePage()
+        if (tabBar.currentIndex === 3)
+            return tutorialPageLoader.item
         return supportPageLoader.item
     }
 
@@ -936,12 +938,22 @@ ApplicationWindow {
                     checked: tabBar.currentIndex === 2
                     onPressed: window.requestPage(2)
                     Accessible.name: text
-                    KeyNavigation.tab: supportTabButton
+                    KeyNavigation.tab: tutorialTabButton
                     KeyNavigation.backtab: mappingTabButton
                 }
-                // MH-mic：上游此处还有一个“教程”入口，点开是一个独立的教程
-                // 窗口。该模块已不再维护，点开是空白页，整体移除；导航
-                // 顺序改为 设备 → 按键 → 语音 → 支持。
+                NavButton {
+                    id: tutorialTabButton
+                    objectName: "tutorialTabButton"
+                    width: parent.width
+                    tokens: window.tokens
+                    text: qsTr("教程")
+                    glyph: "\uE82F"
+                    checked: tabBar.currentIndex === 3
+                    onPressed: window.requestPage(3)
+                    Accessible.name: text
+                    KeyNavigation.tab: supportTabButton
+                    KeyNavigation.backtab: voiceTabButton
+                }
                 NavButton {
                     id: supportTabButton
                     objectName: "supportTabButton"
@@ -949,11 +961,11 @@ ApplicationWindow {
                     tokens: window.tokens
                     text: qsTr("支持")
                     glyph: "\uE8BD"
-                    checked: tabBar.currentIndex === 3
-                    onPressed: window.requestPage(3)
+                    checked: tabBar.currentIndex === 4
+                    onPressed: window.requestPage(4)
                     Accessible.name: text
                     KeyNavigation.tab: window.currentPageFirstFocusItem()
-                    KeyNavigation.backtab: voiceTabButton
+                    KeyNavigation.backtab: tutorialTabButton
                 }
             }
 
@@ -1037,8 +1049,22 @@ ApplicationWindow {
                     }
                 }
                 Loader {
-                    id: supportPageLoader
+                    id: tutorialPageLoader
+                    objectName: "tutorialPageLoader"
                     active: tabBar.currentIndex === 3 || status === Loader.Ready
+                    sourceComponent: Component {
+                        TutorialPage {
+                            tokens: window.tokens
+                            backTabTarget: supportTabButton
+                            tabTarget: deviceTabButton
+                            onOpenDeviceRequested: window.requestPage(0)
+                            onOpenVoiceRequested: window.requestPage(2)
+                        }
+                    }
+                }
+                Loader {
+                    id: supportPageLoader
+                    active: tabBar.currentIndex === 4 || status === Loader.Ready
                     sourceComponent: Component {
                         SupportPage {
                             tokens: window.tokens
@@ -1133,7 +1159,8 @@ ApplicationWindow {
                                 if (!SettingsController.bridgeConnected) return qsTr("请先在设备页连接遥控器")
                                 return SettingsController.localVoiceStatus
                             }
-                            return tabBar.currentIndex === 3 ? "" : qsTr("请按页面提示处理黄色或红色状态。")
+                            return tabBar.currentIndex === 3 || tabBar.currentIndex === 4
+                                ? "" : qsTr("请按页面提示处理黄色或红色状态。")
                         }
                         color: globalStatusBar.hasError
                             ? tokens.errorColor
