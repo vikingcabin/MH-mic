@@ -25,10 +25,12 @@
 | `src/ovb_rc003/product_identity.py` | `DISPLAY_NAME` 改为 `无线麦MH-mic`；新增 `PREVIOUS_WINDOWS_PRODUCT_NAME`；`recognized_windows_executable_layout()` 改为遍历两个前缀的正则 |
 | `src/ovb_rc003/qt_settings_app.py` | 新增 `_TUTORIAL_PAGE_INDEX = 3`，`_SUPPORT_PAGE_INDEX` 由 3 改为 4 |
 | `src/ovb_rc003/qml/TutorialPage.qml` | 新增 |
-| `src/ovb_rc003/qml/main.qml` | 导航插入「教程」项；`currentPageItem()`、状态栏判断、`supportPageLoader.active`、焦点链同步改号 |
+| `src/ovb_rc003/qml/main.qml` | 导航插入「教程」项；`currentPageItem()`、状态栏判断、`supportPageLoader.active`、焦点链同步改号；窗口默认高度 `700` → `730` |
 | `apps/windows/rc003/说明与许可/使用说明.txt` | 按 1.1.4 与五页结构重写，去掉「与上游的差异」整节，补诊断日志开关行为 |
 | `COPYRIGHT.md` | 产品名同步为「无线麦MH-mic」，并注明 1.1.4 起加前缀、内部标识不变 |
 | `README.md` | 新增第 14 项；命名表、版本引用、产物路径同步 |
+
+**默认窗口高度。** 教程页三段正文比原来 720×700 的窗口高，底部「打开设备页 / 打开语音页」两枚按钮被窗口下边缘切掉。`main.qml` 第 11 行 `height` 改为 `730`，教程页整页可见、按钮露出；窗口尺寸不持久化，改默认值对已有用户同样生效。
 
 **验证。**
 

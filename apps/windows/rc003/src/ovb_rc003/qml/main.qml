@@ -8,7 +8,7 @@ ApplicationWindow {
     id: window
     title: SettingsController.applicationPresentationLabel
     width: 720
-    height: 700
+    height: 730
     minimumWidth: 640
     minimumHeight: 480
     visible: true
