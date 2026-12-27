@@ -240,9 +240,9 @@ Item {
                 }
             }
 
-            // MH-mic：上游这里是一个“支持”框，含 QQ 群、反馈邮箱、
-            // 给上游点星、推广作者的另一个项目，以及两枚微信/支付宝
-            // 打赏二维码。本改版全部移除，只保留许可证与本项目的地址。
+            // MH-mic：这里原是一个“支持”框，含 QQ 群、反馈邮箱、
+            // 点星链接、其他项目推广，以及两枚微信/支付宝
+            // 打赏二维码。现已全部移除，只保留许可证与本项目的地址。
             SectionFrame {
                 tokens: root.tokens
                 Layout.fillWidth: true
@@ -272,7 +272,7 @@ Item {
                         tokens: root.tokens
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: qsTr("许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，完整条款见仓库内 LICENSE.md。")
+                        text: qsTr("许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。完整条款见「说明与许可」文件夹中的 LICENSE.md。")
                     }
                     NumberLabel { text: "2." }
                     ProjectLine {
@@ -308,7 +308,7 @@ Item {
                     Layout.rightMargin: root.tokens.rowHorizontalPadding
                     Layout.bottomMargin: root.tokens.spacingSmall
                     wrapMode: Text.Wrap
-                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，上游版权归 Remote Mic contributors。本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见仓库内 LICENSE.md。")
+                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.md。")
                 }
             }
 
