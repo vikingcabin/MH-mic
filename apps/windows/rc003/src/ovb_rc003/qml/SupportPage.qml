@@ -272,7 +272,7 @@ Item {
                         tokens: root.tokens
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: qsTr("许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。完整条款见「说明与许可」文件夹中的 LICENSE.md。")
+                        text: qsTr("许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。")
                     }
                     NumberLabel { text: "2." }
                     ProjectLine {
@@ -300,6 +300,7 @@ Item {
                     color: root.tokens.rowDivider
                 }
                 UiLabel {
+                    id: aboutCopyrightNotice
                     objectName: "aboutCopyrightNotice"
                     tokens: root.tokens
                     color: tokens.textSecondary
@@ -308,7 +309,36 @@ Item {
                     Layout.rightMargin: root.tokens.rowHorizontalPadding
                     Layout.bottomMargin: root.tokens.spacingSmall
                     wrapMode: Text.Wrap
-                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.md。")
+                    textFormat: Text.StyledText
+                    linkColor: tokens.accentForeground
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Link
+                    Accessible.name: qsTr("版权与许可说明")
+                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见 <a href='notices-folder'>「说明与许可」</a> 文件夹中的 <a href='notices-license'>LICENSE.txt</a>。")
+                    function openFolder() {
+                        SettingsController.openNoticesFolder()
+                    }
+                    function openLicense() {
+                        SettingsController.openNoticesLicense()
+                    }
+                    onLinkActivated: function(link) {
+                        if (link === "notices-license") {
+                            openLicense()
+                        } else {
+                            openFolder()
+                        }
+                    }
+                    Keys.onReturnPressed: openFolder()
+                    Keys.onEnterPressed: openFolder()
+                    HoverHandler {
+                        cursorShape: aboutCopyrightNotice.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    }
+                    background: Rectangle {
+                        color: "transparent"
+                        border.color: root.tokens.accent
+                        border.width: aboutCopyrightNotice.activeFocus ? 1 : 0
+                        radius: root.tokens.cornerRadiusControl
+                    }
                 }
             }
 
