@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -791,6 +793,62 @@ def open_usage_guide(ui) -> bool:
     result = shell_targets.open_external_target(target)
     ui._report_external_target(result, ui._DEVICE_PAGE_INDEX)
     return result.outcome is shell_targets.ExternalTargetOutcome.OPENED
+
+
+def notices_directory() -> Path:
+    """便携包内的「说明与许可」目录。
+
+    ``frozen`` 时以 exe 所在目录为根；开发态以仓库里的
+    ``apps/windows/rc003`` 为根，保证两种运行方式都能定位到同一批文件。
+    """
+
+    if getattr(sys, "frozen", False):
+        base = Path(sys.executable).resolve().parent
+    else:
+        base = Path(__file__).resolve().parents[2]
+    return base / product_identity.WINDOWS_DOCUMENTATION_DIRECTORY_NAME
+
+
+def _open_local_target(ui, path: Path) -> bool:
+    if not path.exists():
+        result = shell_targets.ExternalTargetResult(
+            shell_targets.ExternalTargetOutcome.OPEN_FAILED,
+            str(path),
+            error="路径不存在",
+        )
+    else:
+        result = shell_targets.open_external_target(str(path))
+    ui._report_external_target(result, ui._SUPPORT_PAGE_INDEX)
+    return result.outcome is shell_targets.ExternalTargetOutcome.OPENED
+
+
+def open_notices_folder(ui) -> bool:
+    return _open_local_target(ui, notices_directory())
+
+
+def notices_license_path(directory: Optional[Path] = None) -> Path:
+    """「说明与许可」里的许可证文件。
+
+    发行包里由 ``build/stage-notices.ps1`` 从仓库根复制成
+    ``说明与许可\\LICENSE.txt``；开发态该目录只有 ``使用说明.txt``，因此
+    回落到仓库根的 ``LICENSE.md``，两者内容一致。
+    """
+
+    root = directory if directory is not None else notices_directory()
+    for name in ("LICENSE.txt", "LICENSE.md"):
+        candidate = root / name
+        if candidate.is_file():
+            return candidate
+    if directory is None and not getattr(sys, "frozen", False):
+        repo_license = root.parents[3] / "LICENSE.md"
+        if repo_license.is_file():
+            return repo_license
+    return root / "LICENSE.txt"
+
+
+def open_notices_license(ui) -> bool:
+    return _open_local_target(ui, notices_license_path())
+
 
 
 def report_external_target(ui, result, page_index: int) -> None:
