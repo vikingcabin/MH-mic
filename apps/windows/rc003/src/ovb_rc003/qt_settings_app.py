@@ -3380,6 +3380,14 @@ def _load_qt_classes() -> dict:
         def openUsageGuide(self) -> bool:
             return settings_desktop.open_usage_guide(self)
 
+        @Slot(result=bool)
+        def openNoticesFolder(self) -> bool:
+            return settings_desktop.open_notices_folder(self)
+
+        @Slot(result=bool)
+        def openNoticesLicense(self) -> bool:
+            return settings_desktop.open_notices_license(self)
+
         @Slot(result=str)
         def logExportDefaultFile(self) -> str:
             return settings_diagnostics.log_export_default_file()
