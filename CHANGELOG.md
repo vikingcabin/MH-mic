@@ -114,7 +114,7 @@ Copyright © 2026 vikingcabin
 本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.txt。
 
 notices_directory()（开发态）：
-D:\代码\windows-remote-mic-app-main\apps\windows\rc003\说明与许可
+<仓库目录>\apps\windows\rc003\说明与许可
 LICENSE.txt 存在：True
 py_compile settings_desktop.py / qt_settings_app.py：OK
 ```
@@ -144,7 +144,7 @@ py_compile settings_desktop.py / qt_settings_app.py：OK
 hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
 LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
 CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
-bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.0\程序文件\MH-micHelper.exe
+bundled_helper_path(frozen=True)     = <输出目录>\MH-mic 1.1.0\程序文件\MH-micHelper.exe
 该路径是否是已存在的文件             = True
 bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
 helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe

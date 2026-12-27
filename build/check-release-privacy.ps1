@@ -11,7 +11,7 @@
     本脚本只读，不修改任何文件。命中任一条即退出码 1，出包流程应当中止。
 
 .EXAMPLE
-    pwsh -File build\check-release-privacy.ps1 -DistDir 'D:\MH-MIC\MH-mic 1.1.0'
+    pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -30,10 +30,11 @@ if (-not (Test-Path -LiteralPath $DistDir -PathType Container)) {
 #
 # 刻意不在这里写死任何具体邮箱地址：一旦写死，隐私闸自己的源码就成了泄露源，
 # 脚本本身变成下一个要被清除的对象。个人邮箱改用下面的域名正则识别。
+# 同理不写死本机盘符：只拦「某盘符下的源码目录名」这一特征片段。
 $forbidden = @(
     'sandbox_runtime'
     'pyc-cache'
-    'D:\代码'
+    ':\代码\'
 )
 
 # 常见个人邮箱域名。命中即视为个人邮箱进了产物。
