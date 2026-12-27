@@ -15,257 +15,23 @@
 > - 请遵守你所使用游戏的用户协议与反作弊规则；
 > - 由此产生的一切后果由使用者自行承担，本项目不提供任何规避检测的手段。
 
-**与上游的差异**：本改版基于 ZSTDJan/windows-remote-mic-app v1.0.146 改造，逐项对照见 [三、和上游的差异一览](#三和上游的差异一览)。
-
 ---
 
-## 一、这个项目从哪来
+## 一、功能概览
 
-本仓库是**个人自用改版**，地基来自 [ZSTDJan/windows-remote-mic-app](https://github.com/ZSTDJan/windows-remote-mic-app) 的 **v1.0.146**。
-
-必须把话说清楚：这个项目 99% 的硬骨头是原作者啃完的——WinRT 蓝牙低功耗（BLE, Bluetooth Low Energy）连接管理、ATVV（Android TV Voice over BLE）语音协议的握手与压缩音频解码、HID（Human Interface Device）按键接收与映射、Qt Quick 设置界面、VB-Cable 虚拟声卡集成、PyInstaller 打包链路。我们只是在自己的使用习惯上做了定向改造，**没有一行是从零开始的核心协议实现**。
-
-因此：
-
-- `LICENSE.md`（GPL-3.0）与原作者版权声明原样保留，不做任何删改；
-- 内部模块命名（`ovb_rc003`、`RC003App` 等）保持不动——RC003 是上游项目的设备代号，整套代码的导入路径、构建脚本、测试都建立在这个名字上，改名只会制造风险，不会带来任何用户可见的收益；
-- 上游的技术文档 `apps/windows/rc003/README.md` 一并保留，作为协议与实现细节的参考。
-
----
-
-## 二、为什么要有这个改版
-
-起因很具体：**Chatterfly（腾讯的 AI 语音助手）配合遥控器唤起语音输入，只能成功一次。**
-
-第一次按键正常，说完话能出字；从第二次开始彻底拉不起来，日志里连一行拒绝记录都不留。换成本地语音模型（千问 0.6B / SenseVoice）能转写，但转完的文字进不了输入框，每次都要手动复制——这不是能日常用的形态。
-
-排查下来是上游 `chatterfly_control_windows.py` 里的三处逻辑缺陷，详见 [`CHANGELOG.md`](CHANGELOG.md) 的 1.0.1 条目。修完之后连按三次、三次都正常，这件事才算真正解决。
-
----
-
-## 三、和上游的差异一览
-
-| 维度 | 上游 v1.0.146 | MH-mic 1.1.1 |
-|---|---|---|
-| 产品名 | 无线麦 win版 | **MH-mic** |
-| 可执行文件 | `无线麦 win版 1.0.146.exe` | `MH-mic 1.1.1.exe` |
-| 权限助手 | `RemoteMicRC003HidHelper.exe` | **`MH-micHelper.exe`** |
-| 支持的遥控器 | 小米遥控器 2 Pro、谷歌 Chromecast 遥控器 | **仅谷歌 Chromecast 遥控器**（DJI Mic 2 作为音频麦克风保留） |
-| 在线更新 | 检查 GitHub Releases 并下载 | **完全关闭**；设备页「检查更新」按钮改为「打开项目」，直接打开本项目仓库 |
-| Chatterfly 联动 | 只能成功一次 | **可重复使用** |
-| 业务代码形态 | Cython 编译为 `.pyd` | **全部 `.pyc`**（打进 PYZ，不做源码保护） |
-| 设置界面导航 | 设备 / 按键 / 语音 / 教程 / 支持 | 设备 / 按键 / 语音 / 支持（教程模块已移除） |
-| 支持页 | QQ 群、邮箱、点星链接、序匠推广、两枚打赏二维码 | **简介**：许可证 + 本项目地址 + 版权与免责声明，无任何第三方链接与收款码 |
-| 版权署名 | 见上游 `COPYRIGHT.md` | **简介页显示**「Copyright © 2026 vikingcabin」与上游归属、无担保声明 |
-| 出包行为 | 输出到 `dist/RemoteMicRC003/` | 输出到 `<输出目录>\MH-mic 1.1.1\` |
-| 配置与日志目录 | `%LOCALAPPDATA%\RemoteMic\RC003` | **`%LOCALAPPDATA%\MH-mic`** |
-| 随包说明 | `说明与许可\` 含上游用户手册与已失效的诊断脚本 | `说明与许可\` 许可证与第三方声明全量随包，用户手册改写为 MH-mic 版 |
-
----
-
-## 四、相对上游改了什么
-
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包许可证，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复。
-
-### 1. 产品身份改造
-
-`product_identity.py` 是全套命名的唯一真相源（single source of truth）：Python、PyInstaller spec、PowerShell 脚本都从这里取值，保证窗口标题、进程名、目录名、PE 版本资源永远一致。
-
-| 常量 | 改前 | 改后 |
-|---|---|---|
-| `DISPLAY_NAME` | `无线麦` | `MH-mic` |
-| `WINDOWS_EDITION_NAME` | `win版` | `""`（不再区分版式后缀） |
-| `WINDOWS_PRODUCT_NAME` | `无线麦 win版` | `MH-mic` |
-| `HID_HELPER_EXECUTABLE_NAME` | `RemoteMicRC003HidHelper.exe` | `MH-micHelper.exe` |
-| `WINDOWS_INTERNAL_NAME` | `RemoteMicRC003` | `MH-mic` |
-| `VERSION` | `1.0.146` | `1.0.1`（现为 `1.1.1`） |
-
-`LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别上游历史布局（老版本的运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
-
-全仓库共 **29 个文件、128 处**“无线麦”文案被替换为 `MH-mic`，涵盖 Qt 界面（`main.qml`、`SupportPage.qml`、`DevicePage.qml` 等）、错误提示、日志压缩包命名、安装脚本与便携版说明。
-
-### 2. 设备支持裁剪为仅谷歌遥控器
-
-**移除的**：`device-profiles/xiaomi-rc003.json`（小米遥控器 2 Pro 设备档案），以及所有把小米当作默认设备的逻辑。
-
-**保留的**：`device-profiles/chromecast-remote.json`（谷歌），以及 `device-profiles/dji-mic-2.json`（DJI Mic 2，它是 USB/蓝牙音频麦克风，不属于遥控器，不在本次裁剪范围内）。
-
-默认设备档案从 `xiaomi-rc003` 改为 `chromecast-remote`，涉及 `config.py`（默认配置、`default_key_bindings`、`_normalize_display_notes`）、`remote_layout.py`（按键顺序、显示名、默认动作、热点坐标）、`settings_ui.py`、`resources.py`（遥控器照片查找）共 **10 处**默认参数。
-
-**为什么没有删掉所有带“xiaomi”字样的代码**：`xiaomi_input_reports.py` 虽然名字带小米，但在打包版里被 `app.py` 当作通用 HID 映射与状态模块导入（`if getattr(sys, "frozen", False)` 分支），`device_profile.py` 的 `BUTTON_USAGE_IDS` 又被它依赖。删这两个文件会连带炸掉谷歌遥控器的按键链路。正确做法是只裁掉**用户可见的设备支持**，而不是去改内部标识符。
-
-界面上的“增强按键”（为小米安装自定义 HID 驱动以获取返回/音量键）区块，本来就带有 `visible: SettingsController.isRc003Device` 条件；小米档案移除后该条件恒为假，区块自动不再出现，代码无需删除。
-
-### 3. 在线更新关闭
-
-上游每天会去 `raw.githubusercontent.com/ZSTDJan/windows-remote-mic-app/main` 拉更新清单。对本改版来说这是**有害**的：上游版本号（1.0.146）永远大于本地（1.1.1），会持续提示“有新版本”，用户一旦下载安装，本地所有改造会被直接覆盖。
-
-处理方式：
-
-- `application_update.py` 新增 `ONLINE_UPDATE_ENABLED = False`，仓库坐标改为记录来源用途；
-- `claim_daily_update_check()` 首行短路，直接返回 `False`，不再写时间戳、不发网络请求；
-- `settings_updates._start_application_update_check()` 首行短路，界面提示「MH-mic 自用改版不提供在线更新，升级请重新构建本地版本。」
-
-### 4. Chatterfly 语音输入只能拉起一次的修复
-
-三处改动（完整原理与验证过程见 `CHANGELOG.md`）：
-
-1. `STOP_SECONDS` 由 `3.0` 降为 `1.0`；
-2. `start()` 里的可见性预检由「发现已有会话就拒绝启动」改为「先发一次 stop 清场再继续」；
-3. `_monitor()` 的 `cleanup_pending` 分支补上 `release = True`，让 `target` 在会话收尾后真正释放。
-
-### 5. 构建形态：pyc 而非 pyd
-
-上游用 Cython 把 156 个业务模块编译成 `.pyd` 做源码保护。对本项目没有意义：源码本来就以 GPL-3.0 公开，pyd 保不了密；`.pyd` 绑定 cp312 + win_amd64，改一行就得重新编译、调试丢行号，而性能瓶颈全在蓝牙、窗口注入、Qt 渲染这些 IO 上，编译成机器码并不会更快。
-
-现在业务代码全部以 `.pyc` 打进 PYZ。判断方法：产物里 `程序文件\ovb_rc003\` 只有一个 `VERSION` 文件，其余 54 个 `.pyd` 全部是 `_asyncio`、`_ssl`、`_ctypes` 这类 Python 标准库自带的 C 扩展。
-
-### 6. 界面收口（1.0.2）
-
-**按键页的设备切换合成一个按钮。** 上游在按键页顶部摆了一个分段切换器，并排两枚按钮，分别代表两款遥控器；点哪一枚都弹出同一个「选择遥控器」对话框。设备只剩 Chromecast 之后，第二枚按钮取 `deviceOptions[1]`，而该数组只有一项，于是渲染成一个空白块；第一枚也失去区分意义。现改为单枚通栏按钮，文案「选择遥控器」，点击行为不变，`objectName` 仍是 `rc003DeviceButton`，以保持焦点链（`firstFocusItem`）与键盘 Tab 顺序。
-
-**删除「使用教程」模块。** 上游导航栏最后一项是「教程」，点开的是一个独立窗口（`TutorialPage.qml`），并非页面堆栈里的一页；内容已不再维护，点开是空白。本次连同导航项、未读红点（`tutorialUnreadDot`）、`tutorialWindow` / `tutorialComponent` / `openTutorial()` 一并删除，键盘导航改接为「语音 → 支持」。页面索引不变（0 设备 / 1 按键 / 2 语音 / 3 支持），因为教程从来不在页面堆栈里。Python 侧的 `tutorialUnread` / `placeTutorial` / `markTutorialRead` 保留未删：QML 已不再调用，属死代码，但不影响运行，留着便于将来恢复该模块。
-
-### 7. 支持页瘦身（1.0.3）
-
-上游那个「支持」框里有五样东西：给上游仓库点星、推广作者另一款产品「序匠」、一段打赏邀请、两枚微信/支付宝收款二维码；上半框还有 QQ 群号和反馈邮箱。这些全部删除。
-
-新的「简介」只留两项：**许可证** GPL-3.0-only（附一句“基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改”——这是 GPL 要求的出处声明，纯文本、不带链接），以及**本项目地址** `https://github.com/vikingcabin/MH-mic`，点击用系统浏览器打开。
-
-两枚二维码图片（`sponsor-wechat.png`、`sponsor-alipay.png`）是**从仓库里物理删除**的，不只是界面不显示；`ASSET_LICENSES.md` 中对应的来源记录与 QQ 群图记录同步删除。改完后整个界面层只剩这一个外链。
-
-### 8. 更新入口改向（1.0.4）
-
-1.0.1 把在线更新短路之后，设备页「通用设置 → 检查更新」那个按钮就变成了点了没反应的空按钮：它仍然调用 `checkForApplicationUpdate()`，而后者第一行就因 `ONLINE_UPDATE_ENABLED = False` 返回，只把底部状态条写成一句“不提供在线更新”。
-
-现在这个按钮改为「打开项目」，点击调 `SettingsController.openUsageGuide()`，用系统浏览器打开 `https://github.com/vikingcabin/MH-mic`。`openUsageGuide()` 取的是 `application_update.REPOSITORY_SLUG`，仓库坐标在 1.0.1 就已改成自己的。同一行的「GitHub 主页」文字链接走的也是这个函数，天然一致。
-
-底部提示文案跟着改：`UPDATE_DISABLED_TEXT` 现在是「MH-mic 自用改版不提供在线更新，点「打开项目」到 GitHub 获取最新构建。」
-
-Python 侧那套下载/安装状态机（`settings_updates.py` 约 600 行）没删，QML 已不再调用检查入口，但 `applicationUpdate*` 系列 Property 仍被 `main.qml` 的更新对话框引用，硬拆会牵动上百处绑定，收益为零。它们现在永不被触发。
-
-### 9. 数据目录独立与随包许可证（1.0.5）
-
-**配置目录改名。** 上游把设置、按键映射、日志、缓存全部放在 `%LOCALAPPDATA%\RemoteMic\RC003`。改版沿用了三个版本之后，程序名叫 MH-mic、数据却躺在 RemoteMic 目录里，排查问题和清理残留都要多解释一句。1.0.5 起统一为 `%LOCALAPPDATA%\MH-mic`——扁平一层，不再保留产品子目录。
-
-改名不是靠环境变量绕过，而是改代码，且目录名收敛到唯一来源：
-
-| 位置 | 改动 |
+| 能力 | 说明 |
 |---|---|
-| `config.py` 新增 `CONFIG_DIR_NAME = "MH-mic"` | 全仓唯一的目录名来源 |
-| `config.py` `config_root()` | `Path(base) / APP_ID / PRODUCT_ID` → `Path(base) / CONFIG_DIR_NAME` |
-| `chromecast_hid_tap_windows.py` `_symbol_cache()` | `Path(root) / "RemoteMic" / "HidSymbols"` → `Path(root) / config.CONFIG_DIR_NAME / "HidSymbols"` |
-| `element_navigation_control_windows.py` `_remote_mic_quicker_state_file()` | 三段 `join("RemoteMic","RC003",…)` → `join(config.CONFIG_DIR_NAME, …)` |
-| `installer/RemoteMicRC003Setup.iss`、`installer/stop-app.ps1`、`scripts/collect-device-read-report.cmd` | 数据目录参数同步改名 |
-| `logging_setup.log_dir()`、`single_instance`、`device_mic_test` 等 | 一律走 `config.config_root()`，自动跟随，未改动 |
-
-**哪些 `RemoteMic` 故意留着。** 互斥量名（`Local\RemoteMicRC003_BridgeInstance` 等 20 余个）、命名管道（`\\.\pipe\RemoteMic.Chromecast.*`、`RemoteMic.SourceHid.*`）、窗口类名（`RemoteMicRC003RawInputWindow-*`、`RemoteMicRC003BridgeTray.*`）、计划任务名（`\RemoteMicRC003-HidTap-*`）、`LEGACY_WINDOWS_EXECUTABLE_NAME`、`%ProgramFiles%\RemoteMic\RC003\HidHelperUsersV1\<SID>` 提权助手目录——这些是进程间通信、旧安装识别与已注册计划任务用的内部标识。它们不出现在界面上，也不参与“数据存在哪”的判断。改名会让已装好的提权任务和旧实例识别同时失效，收益为零。
-
-**迁移实操（已在本机执行）。** 停掉运行中的程序 → 把 `%LOCALAPPDATA%\RemoteMic\RC003\` 下 9 个文件（`config.json`、`key_bindings.json`、`logs\`、`key-detection\`、`updates\`、`application-exit-v3\`、`bridge-runtime-status-s1.json`、`tutorial-seen`、`.settings.lock`）复制到 `%LOCALAPPDATA%\MH-mic\`，逐文件 SHA-256 比对 0 差异 → 删除整个 `%LOCALAPPDATA%\RemoteMic` → 启动 1.0.5 确认日志写进新目录、旧目录未被重新创建。
-
-**随包「说明与许可」。** 上游发行包带一个 `说明与许可` 文件夹。逐项判断后按“许可证全量、手册改写、失效脚本不带”处理：
-
-| 内容 | 处理 | 理由 |
-|---|---|---|
-| `LICENSE.txt`、`COPYRIGHT.txt`、`ATTRIBUTION.md` | **全量随包** | GPL-3.0 要求随二进制提供许可证副本与版权声明 |
-| `THIRD_PARTY_NOTICES.md`、`THIRD_PARTY_SOURCE.md`、`THIRD_PARTY_LICENSES\`（16 套许可证） | **全量随包** | Qt/PySide6（GPL/LGPL 双授权）、Frida（LGPL）、NumPy、OpenSSL、PortAudio 等均有署名与许可证义务 |
-| `ASSET_LICENSES.md` | 用改版版本 | 上游版本里记录的收款码与 QQ 群图已在 1.0.3 删除 |
-| `使用说明.txt` | **改写为 MH-mic 版** | 上游版写的是小米遥控器、在线更新与旧数据目录，已全部失效 |
-| `生成接收诊断报告.cmd` | **不随包** | 内部按文件名匹配“无线麦 win版 *.exe”，对 MH-mic 恒失败；提示语还指向上游开发者 |
-
-汇集动作由 `build/stage-notices.ps1` 完成：从仓库现有位置复制，缺任何一项直接报错退出，避免“少带一个也能出包”。
-
-### 10. 应用自带语音修复与界面适配（1.0.6）
-
-**症状。** 在「语音 → 应用自带语音」勾上「豆包」或「WorkBuddy」后按遥控器语音键毫无反应——应用自带语音不出现，Chatterfly 也不被拉起。这条路径是失败关闭的：只要判定“前台属于受支持的应用且开关为开”，就绝不回落默认语音程序。
-
-**三个根因叠在一起。**
-
-1. **安装路径写死。** `recognized_installation()` 用 `os.environ["ProgramFiles"]` / `os.environ["LOCALAPPDATA"]` 拼绝对路径比对，装在非系统盘必然失败；豆包新版还把层级从 `<根>\Doubao\Application\app\` 改成了 `<根>\Doubao\app\`。日志表现为 `stage:identity_rejected`。
-2. **渲染器哈希过期。** `Preset` 里写死了豆包 `local_webcontents/biz/biz.pak`、WorkBuddy `resources/app.asar` 的 SHA-256，应用一更新就对不上。
-3. **录音端点不是虚拟声卡。** 前两道修好后按钮能点中、应用也真的开始录音，但 `written_frames:0`、`other_active_inputs:1`——应用用的是真实麦克风，`_AppCaptureWatch.read_capture()` 只接受 `_is_cable_capture()` 认定的虚拟声卡会话，音频没有落点，全部丢弃。
-
-**改法。**
-
-| 文件 | 改动 |
-|---|---|
-| `app_voice_identity.py` | 两个分支改为**结构匹配**：校验文件名 + 父目录是否为版本号 + 祖父目录是否为 `versions` / `app` + 曾祖父目录是否为产品名；豆包同时接受带与不带 `Application` 的两种层级。删除不再需要的 `import os` |
-| `app_voice_controls.py` | `DOUBAO` / `WORKBUDDY` 的 `renderer_sha256` 更新为实测当前值 |
-| `qml/VoicePage.qml` | 开关行由 `Flow` 改 `RowLayout`，三个开关右侧新增提示：需把系统默认麦克风输入设为 `CABLE Output (VB-Audio Virtual Cable)` |
-| `qml/main.qml` | 默认窗口高度 560 → 700 |
-
-**安全边界没有放松。** 结构匹配放宽的只是“装在哪”，不是“是不是这个程序”：签名主体与 `ProductName` 白名单校验保持不变，`explorer.exe`、`notepad.exe` 等负例实测仍全部拒绝。
-
-**修复前后同一次按键的日志对比：**
-
-| 指标 | 修复前 | 修复后 |
-|---|---|---|
-| 绑定状态 | `waiting` | `tracking` |
-| `bound_present` | false | true |
-| 活跃录音会话 | 0 | 1 |
-| 非虚拟声卡输入 | 1 | 0 |
-| 写入样本 | 0 | 45448 |
-
-**窗口高度。** 原 720×560 下「语音」页的「测试验证」模块与「按住型录音期间…」提示需要滚轮才能看到。实测该页完整内容在 720×693 内即可全部显示，默认高度取 700，留 7 像素余量避免压线出滚动条。其他页面更短，底部留白，可手动缩小。
-
-### 11. 支持页版权与免责声明（1.1.0）
-
-「支持 → 简介」原先只有两条：许可证、项目地址。GPL-3.0 第 5 条 (d) 要求交互界面显示 *Appropriate Legal Notices*（适当的法律声明），而第 0 条对它的定义包含三件事：显示适当的版权声明、声明不提供担保、告知可按本许可证分发以及如何查看许可证副本。原界面缺版权行与无担保声明，属于实质缺口，不只是排版问题。
-
-**改法**：编号列表保持 1、2 不动，在下方加一条细分隔线和次要色小字块：
-
-```text
-Copyright © 2026 vikingcabin
-作者：GitHub 上的 vikingcabin · github.com/vikingcabin
-本程序基于 ZSTDJan/windows-remote-mic-app v1.0.146 修改，上游版权归 Remote Mic contributors。
-本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见仓库内 LICENSE.md。
-```
-
-| 文件 | 改动 |
-|---|---|
-| `qml/SupportPage.qml` | 简介模块新增 `aboutLegalDivider`（`tokens.rowDivider` + `structuralDividerWidth`）与 `aboutCopyrightNotice`（`tokens.textSecondary`、`Text.Wrap`），不新增任何样式常量，不进入 Tab 焦点链 |
-| `COPYRIGHT.md` | 按上游 / 本改版分两节重写，本改版节写明 `Copyright © 2026 vikingcabin`、修改起始时间与改动范围，明确上游版权仍归 Remote Mic contributors |
-
-**为什么这样写而不是直接换成自己的版权行**：GPL-3.0 第 4、5 条要求分发时保留上游全部版权与许可声明，第 5 条 (a) 还要求显著声明「已修改」并给出日期。署名必须与原作者的声明并存，不能覆盖。版权行放次要色、放在分割线下方，既能被看见，也不至于让人误以为整个项目是单人作品——协议实现、界面骨架、打包体系都来自上游。
-
-**没有做的事**：`LICENSE.md` 一字未改（GPL 全文自带「不许改动」），也没有添加任何「禁止商用」「转载须授权」之类的附加条款——那属于第 7 条之外、第 10 条明确禁止的 *further restrictions*（进一步限制），加了就等于违反本许可证。
-
-### 12. 权限助手文件名改回单一真相源（1.1.1）
-
-**症状**（开发期发现，用户侧无可见影响）。`hid_elevation_windows.py` 的 `bundled_helper_path()` 拼出的路径永远指向包里不存在的文件：它用的是 `HELPER_EXE_NAME`，而该常量在 1.0.1 统一产品命名时被漏掉，仍固定为上游旧名 `RemoteMicRC003HidHelper.exe`；包里实际只有 `程序文件\MH-micHelper.exe`。
-
-后果链条：`bundled_helper_path(...).is_file()` 为假 → `inspect_installed_helper()` 一律返回 `HidHelperState(False, "bundled_helper_missing")` → `hidHelperIssueVisible`、`hidHelperRepairVisible`、`hidHelperRemovalVisible` 全部立不起来 → 设备页那两个「修复/移除按键映射权限」按钮永不出现。`bundled_helper_offer_id()` 同时返回空串，安装链路从源头短路。
-
-**改法。**
-
-| 位置 | 改前 | 改后 |
-|---|---|---|
-| `hid_elevation_windows.HELPER_EXE_NAME` | 硬编码 `"RemoteMicRC003HidHelper.exe"` | `product_identity.HID_HELPER_EXECUTABLE_NAME` |
-| `hid_elevation_windows.LEGACY_HELPER_EXE_NAME` | 不存在 | 新增，`"RemoteMicRC003HidHelper.exe"` |
-| `LEGACY_HELPER_RELATIVE_PATH` | 内嵌旧名字面量 | 改用 `LEGACY_HELPER_EXE_NAME` |
-| `LEGACY_HELPER_BUNDLE_RELATIVE_PATH` | `_internal` + `HELPER_EXE_NAME` | `_internal` + `LEGACY_HELPER_EXE_NAME` |
-| `build/check_native.py` | 硬编码旧名读 helper 归档 | `identity.HID_HELPER_EXECUTABLE_NAME` |
-
-**刻意保留旧名的两处**：`LEGACY_HELPER_RELATIVE_PATH`（`%ProgramFiles%\RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe`）与老布局的 `_internal\`。它们是用来识别上游安装残留的，换成新名反而失配。
-
-**验证。**
-
-```text
-hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
-LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
-CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
-bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.1\程序文件\MH-micHelper.exe
-该路径是否是已存在的文件             = True
-bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
-helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe
-py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successfully
-```
-
-**这件事的教训**：改产品名时，只要某个文件名是「字符串常量 + 被多文件引用」，就必须收敛到一个来源。`product_identity.py` 本来就是做这个的，spec、PowerShell 脚本都从它取值，唯独 `hid_elevation_windows.py` 自己抄了一份字面量——抄的那份没人会去改，bug 就这样静置了十个版本。
+| 语音输入 | 按遥控器麦克风键开始说话，再按一次结束，文字经 Chatterfly 等语音程序写进当前焦点输入框 |
+| 应用自带语音 | 豆包电脑版、WorkBuddy、Codex 可直接唤起，前提是把系统默认麦克风输入设为 `CABLE Output` |
+| 按键映射 | 遥控器按键可映射为键盘动作或唤起指定程序，可在「按键」页测试与自定义 |
+| 设备范围 | 仅谷歌 Chromecast 遥控器；DJI Mic 2 作为 USB / 蓝牙音频麦克风可用 |
+| 数据位置 | 设置、按键映射、日志与缓存统一在 `%LOCALAPPDATA%\MH-mic`，不在程序目录 |
+| 更新方式 | 不提供在线更新，从发布页下载新版整包，解压即用 |
+| 许可 | GPL-3.0-only，随包附完整许可证与版权声明 |
 
 ---
 
-## 五、技术架构
+## 二、技术架构
 
 ```
 遥控器（BLE）
@@ -299,18 +65,209 @@ py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successf
 
 ---
 
-## 六、目录结构
+## 三、关键实现说明
+
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包说明，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复。
+
+### 1. 产品身份与命名的单一来源
+
+`product_identity.py` 是全套命名的唯一真相源（single source of truth）：Python、PyInstaller spec、PowerShell 脚本都从这里取值，保证窗口标题、进程名、目录名、PE 版本资源永远一致。
+
+| 常量 | 当前值 |
+|---|---|
+| `DISPLAY_NAME` | `MH-mic` |
+| `WINDOWS_EDITION_NAME` | `""`（不区分版式后缀） |
+| `WINDOWS_PRODUCT_NAME` | `MH-mic` |
+| `HID_HELPER_EXECUTABLE_NAME` | `MH-micHelper.exe` |
+| `WINDOWS_INTERNAL_NAME` | `MH-mic` |
+| `VERSION` | `1.1.1` |
+
+`LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别旧版本的历史布局（老版本运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
+
+命名统一覆盖 **29 个文件、128 处** 文案，涵盖 Qt 界面（`main.qml`、`SupportPage.qml`、`DevicePage.qml` 等）、错误提示、日志压缩包命名、安装脚本与便携版说明。
+
+### 2. 设备支持范围
+
+**当前支持的设备档案**：`device-profiles/chromecast-remote.json`（谷歌 Chromecast 遥控器），以及 `device-profiles/dji-mic-2.json`（DJI Mic 2，USB / 蓝牙音频麦克风，不属于遥控器，不参与按键映射）。
+
+默认设备档案为 `chromecast-remote`，涉及 `config.py`（默认配置、`default_key_bindings`、`_normalize_display_notes`）、`remote_layout.py`（按键顺序、显示名、默认动作、热点坐标）、`settings_ui.py`、`resources.py`（遥控器照片查找）共 **10 处** 默认参数。
+
+**为什么保留带 `xiaomi` 字样的模块**：`xiaomi_input_reports.py` 虽然名字带小米，但它在打包版里被 `app.py` 当作通用 HID 映射与状态模块导入（`if getattr(sys, "frozen", False)` 分支），`device_profile.py` 的 `BUTTON_USAGE_IDS` 又依赖它。删这两个文件会连带炸掉谷歌遥控器的按键链路。正确做法是只裁掉**用户可见的设备支持**，而不是去改内部标识符。
+
+界面上的「增强按键」区块本来就带 `visible: SettingsController.isRc003Device` 条件，该条件恒为假，区块自动不出现，代码无需删除。
+
+### 3. 不提供在线更新
+
+本程序不做在线更新。自动检查会在版本号比较、下载源、覆盖安装三处引入不可控，因此从源头关闭。
+
+- `application_update.py` 新增 `ONLINE_UPDATE_ENABLED = False`，仓库坐标改为记录来源用途；
+- `claim_daily_update_check()` 首行短路，直接返回 `False`，不写时间戳、不发网络请求；
+- `settings_updates._start_application_update_check()` 首行短路，界面提示不提供在线更新、升级需重新获取本地构建。
+
+### 4. Chatterfly 语音输入的可重复唤起
+
+Chatterfly 配合遥控器唤起语音输入时，第一次正常，从第二次开始彻底拉不起来，日志里连一行拒绝记录都不留。排查出三处逻辑问题，逐个修正后连按三次均正常。
+
+三处改动（完整原理与验证过程见 `CHANGELOG.md`）：
+
+1. `STOP_SECONDS` 由 `3.0` 降为 `1.0`；
+2. `start()` 里的可见性预检由「发现已有会话就拒绝启动」改为「先发一次 stop 清场再继续」；
+3. `_monitor()` 的 `cleanup_pending` 分支补上 `release = True`，让 `target` 在会话收尾后真正释放。
+
+### 5. 业务代码以 pyc 分发
+
+业务代码全部以 `.pyc` 打进 PYZ，不启用 Cython 编译。理由：源码本身以 GPL-3.0 公开，`.pyd` 不提供实质保护；`.pyd` 绑定 cp312 + win_amd64，改一行就得重新编译、调试丢行号；而性能瓶颈全在蓝牙、窗口注入、Qt 渲染这些 IO 上，编译成机器码并不会更快。
+
+判断方法：产物里 `程序文件\ovb_rc003\` 只有一个 `VERSION` 文件，其余 54 个 `.pyd` 全部是 `_asyncio`、`_ssl`、`_ctypes` 这类 Python 标准库自带的 C 扩展。
+
+### 6. 界面收口（1.0.2）
+
+**按键页的设备切换合成一个按钮。** 设备只剩 Chromecast 一款之后，按键页顶部原来的两枚分段按钮失去区分意义：第二枚取 `deviceOptions[1]`，而该数组只有一项，会渲染成一个空白块。现改为单枚通栏按钮，文案「选择遥控器」，点击弹出设备选择对话框，`objectName` 仍是 `rc003DeviceButton`，以保持焦点链（`firstFocusItem`）与键盘 Tab 顺序。
+
+**删除「使用教程」模块。** 导航栏原有「教程」一项，点开的是一个独立窗口（`TutorialPage.qml`），并非页面堆栈里的一页；内容已不再维护，点开是空白。本次连同导航项、未读红点（`tutorialUnreadDot`）、`tutorialWindow` / `tutorialComponent` / `openTutorial()` 一并删除，键盘导航改接为「语音 → 支持」。页面索引不变（0 设备 / 1 按键 / 2 语音 / 3 支持），因为教程从来不在页面堆栈里。Python 侧的 `tutorialUnread` / `placeTutorial` / `markTutorialRead` 保留未删：QML 已不再调用，属死代码，但不影响运行，留着便于将来恢复该模块。
+
+### 7. 支持页只留必要项（1.0.3）
+
+支持页只保留三项：**许可证**、**项目地址**、**版权与免责声明**。QQ 群、反馈邮箱、点星链接、其他产品推广与两枚微信 / 支付宝收款二维码全部删除。
+
+两枚二维码图片（`sponsor-wechat.png`、`sponsor-alipay.png`）是**从仓库里物理删除**的，不只是界面不显示；`ASSET_LICENSES.md` 中对应的来源记录与群图记录同步删除。改完后整个界面层只剩项目地址这一个外链。
+
+### 8. 更新入口改向（1.0.4）
+
+在线更新关闭之后，设备页「通用设置 → 检查更新」那个按钮会变成点了没反应的空按钮：它仍然调用 `checkForApplicationUpdate()`，而后者第一行就因 `ONLINE_UPDATE_ENABLED = False` 返回，只把底部状态条写成一句不提供在线更新。
+
+现在这个按钮改为「打开项目」，点击调 `SettingsController.openUsageGuide()`，用系统浏览器打开 `https://github.com/vikingcabin/MH-mic`。`openUsageGuide()` 取的是 `application_update.REPOSITORY_SLUG`。同一行的「GitHub 主页」文字链接走的也是这个函数，天然一致。
+
+Python 侧那套下载 / 安装状态机（`settings_updates.py` 约 600 行）没删，QML 已不再调用检查入口，但 `applicationUpdate*` 系列 Property 仍被 `main.qml` 的更新对话框引用，硬拆会牵动上百处绑定，收益为零。它们现在永不被触发。
+
+### 9. 数据目录与随包说明（1.0.5）
+
+**配置目录。** 设置、按键映射、日志、缓存统一放在 `%LOCALAPPDATA%\MH-mic`——扁平一层，不保留产品子目录。改名不是靠环境变量绕过，而是改代码，且目录名收敛到唯一来源：
+
+| 位置 | 改动 |
+|---|---|
+| `config.py` 新增 `CONFIG_DIR_NAME = "MH-mic"` | 全仓唯一的目录名来源 |
+| `config.py` `config_root()` | `Path(base) / APP_ID / PRODUCT_ID` → `Path(base) / CONFIG_DIR_NAME` |
+| `chromecast_hid_tap_windows.py` `_symbol_cache()` | `Path(root) / "RemoteMic" / "HidSymbols"` → `Path(root) / config.CONFIG_DIR_NAME / "HidSymbols"` |
+| `element_navigation_control_windows.py` `_remote_mic_quicker_state_file()` | 三段 `join("RemoteMic","RC003",…)` → `join(config.CONFIG_DIR_NAME, …)` |
+| `installer/RemoteMicRC003Setup.iss`、`installer/stop-app.ps1`、`scripts/collect-device-read-report.cmd` | 数据目录参数同步改名 |
+| `logging_setup.log_dir()`、`single_instance`、`device_mic_test` 等 | 一律走 `config.config_root()`，自动跟随，未改动 |
+
+**哪些 `RemoteMic` 前缀保留。** 互斥量名（`Local\RemoteMicRC003_BridgeInstance` 等 20 余个）、命名管道（`\\.\pipe\RemoteMic.Chromecast.*`、`RemoteMic.SourceHid.*`）、窗口类名（`RemoteMicRC003RawInputWindow-*`、`RemoteMicRC003BridgeTray.*`）、计划任务名（`\RemoteMicRC003-HidTap-*`）、`LEGACY_WINDOWS_EXECUTABLE_NAME`、`%ProgramFiles%\RemoteMic\RC003\HidHelperUsersV1\<SID>` 提权助手目录——这些是进程间通信、旧安装识别与已注册计划任务用的内部标识。它们不出现在界面上，也不参与「数据存在哪」的判断。改名会让已装好的提权任务和旧实例识别同时失效，收益为零。
+
+**迁移实操（已在本机执行）。** 停掉运行中的程序 → 把 `%LOCALAPPDATA%\RemoteMic\RC003\` 下 9 个文件（`config.json`、`key_bindings.json`、`logs\`、`key-detection\`、`updates\`、`application-exit-v3\`、`bridge-runtime-status-s1.json`、`tutorial-seen`、`.settings.lock`）复制到 `%LOCALAPPDATA%\MH-mic\`，逐文件 SHA-256 比对 0 差异 → 删除整个 `%LOCALAPPDATA%\RemoteMic` → 启动 1.0.5 确认日志写进新目录、旧目录未被重新创建。
+
+**随包「说明与许可」。** 发行包附带一个 `说明与许可` 文件夹，按「许可证全量、手册自写、失效脚本不带」处理：
+
+| 内容 | 处理 | 理由 |
+|---|---|---|
+| `LICENSE.txt`、`COPYRIGHT.txt`、`ATTRIBUTION.md` | **全量随包** | GPL-3.0 要求随二进制提供许可证副本与版权声明 |
+| `THIRD_PARTY_NOTICES.md`、`THIRD_PARTY_SOURCE.md`、`THIRD_PARTY_LICENSES\`（16 套许可证） | **全量随包** | Qt/PySide6（GPL/LGPL 双授权）、Frida（LGPL）、NumPy、OpenSSL、PortAudio 等均有署名与许可证义务 |
+| `ASSET_LICENSES.md` | 用当前版本 | 旧版本记录的收款码与群图已在 1.0.3 删除 |
+| `使用说明.txt` | **自写 MH-mic 版** | 旧版写的是小米遥控器、在线更新与旧数据目录，已全部失效 |
+| `生成接收诊断报告.cmd` | **不随包** | 内部按旧产品文件名匹配，对 MH-mic 恒失败 |
+
+汇集动作由 `build/stage-notices.ps1` 完成：从仓库现有位置复制，缺任何一项直接报错退出，避免「少带一个也能出包」。
+
+### 10. 应用自带语音修复与界面适配（1.0.6）
+
+**症状。** 在「语音 → 应用自带语音」勾上「豆包」或「WorkBuddy」后按遥控器语音键毫无反应——应用自带语音不出现，Chatterfly 也不被拉起。这条路径是失败关闭的：只要判定「前台属于受支持的应用且开关为开」，就绝不回落默认语音程序。
+
+**三个根因叠在一起。**
+
+1. **安装路径写死。** `recognized_installation()` 用 `os.environ["ProgramFiles"]` / `os.environ["LOCALAPPDATA"]` 拼绝对路径比对，装在非系统盘必然失败；豆包新版还把层级从 `<根>\Doubao\Application\app\` 改成了 `<根>\Doubao\app\`。日志表现为 `stage:identity_rejected`。
+2. **渲染器哈希过期。** `Preset` 里写死了豆包 `local_webcontents/biz/biz.pak`、WorkBuddy `resources/app.asar` 的 SHA-256，应用一更新就对不上。
+3. **录音端点不是虚拟声卡。** 前两道修好后按钮能点中、应用也真的开始录音，但 `written_frames:0`、`other_active_inputs:1`——应用用的是真实麦克风，`_AppCaptureWatch.read_capture()` 只接受 `_is_cable_capture()` 认定的虚拟声卡会话，音频没有落点，全部丢弃。
+
+**改法。**
+
+| 文件 | 改动 |
+|---|---|
+| `app_voice_identity.py` | 两个分支改为**结构匹配**：校验文件名 + 父目录是否为版本号 + 祖父目录是否为 `versions` / `app` + 曾祖父目录是否为产品名；豆包同时接受带与不带 `Application` 的两种层级。删除不再需要的 `import os` |
+| `app_voice_controls.py` | `DOUBAO` / `WORKBUDDY` 的 `renderer_sha256` 更新为实测当前值 |
+| `qml/VoicePage.qml` | 开关行由 `Flow` 改 `RowLayout`，三个开关右侧新增提示：需把系统默认麦克风输入设为 `CABLE Output (VB-Audio Virtual Cable)` |
+| `qml/main.qml` | 默认窗口高度 560 → 700 |
+
+**安全边界没有放松。** 结构匹配放宽的只是「装在哪」，不是「是不是这个程序」：签名主体与 `ProductName` 白名单校验保持不变，`explorer.exe`、`notepad.exe` 等负例实测仍全部拒绝。
+
+**修复前后同一次按键的日志对比：**
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| 绑定状态 | `waiting` | `tracking` |
+| `bound_present` | false | true |
+| 活跃录音会话 | 0 | 1 |
+| 非虚拟声卡输入 | 1 | 0 |
+| 写入样本 | 0 | 45448 |
+
+**窗口高度。** 原 720×560 下「语音」页的「测试验证」模块与「按住型录音期间…」提示需要滚轮才能看到。实测该页完整内容在 720×693 内即可全部显示，默认高度取 700，留 7 像素余量避免压线出滚动条。其他页面更短，底部留白，可手动缩小。
+
+### 11. 支持页版权与免责声明（1.1.0）
+
+「支持 → 简介」原先只有两条：许可证、项目地址。GPL-3.0 第 5 条 (d) 要求交互界面显示 *Appropriate Legal Notices*（适当的法律声明），而第 0 条对它的定义包含三件事：显示适当的版权声明、声明不提供担保、告知可按本许可证分发以及如何查看许可证副本。原界面缺版权行与无担保声明，属于实质缺口，不只是排版问题。
+
+**改法**：编号列表保持 1、2 不动，在下方加一条细分隔线和次要色小字块：
+
+```text
+Copyright © 2026 vikingcabin
+作者：GitHub 上的 vikingcabin · github.com/vikingcabin
+本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.md。
+```
+
+| 文件 | 改动 |
+|---|---|
+| `qml/SupportPage.qml` | 简介模块新增 `aboutLegalDivider`（`tokens.rowDivider` + `structuralDividerWidth`）与 `aboutCopyrightNotice`（`tokens.textSecondary`、`Text.Wrap`），不新增任何样式常量，不进入 Tab 焦点链 |
+| `COPYRIGHT.md` | 重写为分节结构，写明版权归属、修改起始时间与改动范围 |
+
+**没有做的事**：`LICENSE.md` 一字未改（GPL 全文自带「不许改动」），也没有添加任何「禁止商用」「转载须授权」之类的附加条款——那属于第 7 条之外、第 10 条明确禁止的 *further restrictions*（进一步限制），加了就等于违反本许可证。
+
+### 12. 权限助手文件名改回单一真相源（1.1.1）
+
+**症状**（开发期发现，用户侧无可见影响）。`hid_elevation_windows.py` 的 `bundled_helper_path()` 拼出的路径永远指向包里不存在的文件：它用的是 `HELPER_EXE_NAME`，而该常量在 1.0.1 统一产品命名时被漏掉，仍固定为旧名 `RemoteMicRC003HidHelper.exe`；包里实际只有 `程序文件\MH-micHelper.exe`。
+
+后果链条：`bundled_helper_path(...).is_file()` 为假 → `inspect_installed_helper()` 一律返回 `HidHelperState(False, "bundled_helper_missing")` → `hidHelperIssueVisible`、`hidHelperRepairVisible`、`hidHelperRemovalVisible` 全部立不起来 → 设备页那两个「修复/移除按键映射权限」按钮永不出现。`bundled_helper_offer_id()` 同时返回空串，安装链路从源头短路。
+
+**改法。**
+
+| 位置 | 改前 | 改后 |
+|---|---|---|
+| `hid_elevation_windows.HELPER_EXE_NAME` | 硬编码 `"RemoteMicRC003HidHelper.exe"` | `product_identity.HID_HELPER_EXECUTABLE_NAME` |
+| `hid_elevation_windows.LEGACY_HELPER_EXE_NAME` | 不存在 | 新增，`"RemoteMicRC003HidHelper.exe"` |
+| `LEGACY_HELPER_RELATIVE_PATH` | 内嵌旧名字面量 | 改用 `LEGACY_HELPER_EXE_NAME` |
+| `LEGACY_HELPER_BUNDLE_RELATIVE_PATH` | `_internal` + `HELPER_EXE_NAME` | `_internal` + `LEGACY_HELPER_EXE_NAME` |
+| `build/check_native.py` | 硬编码旧名读 helper 归档 | `identity.HID_HELPER_EXECUTABLE_NAME` |
+
+**刻意保留旧名的两处**：`LEGACY_HELPER_RELATIVE_PATH`（`%ProgramFiles%\RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe`）与老布局的 `_internal\`。它们是用来识别旧安装残留的，换成新名反而失配。
+
+**验证。**
+
+```text
+hid_elevation.HELPER_EXE_NAME        = MH-micHelper.exe
+LEGACY_HELPER_RELATIVE_PATH          = RemoteMic\RC003\HidHelper\RemoteMicRC003HidHelper.exe
+CURRENT_HELPER_BUNDLE_RELATIVE_PATH  = 程序文件\MH-micHelper.exe
+bundled_helper_path(frozen=True)     = D:\MH-MIC\MH-mic 1.1.1\程序文件\MH-micHelper.exe
+该路径是否是已存在的文件             = True
+bundled_helper_offer_id              = '1:1:14:5'    ← 修复前为空串
+helper_relative_path('a'*64)         = generations\g0014-aaaaaaaaaaaa\MH-micHelper.exe
+py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successfully
+```
+
+**这件事的教训**：改产品名时，只要某个文件名是「字符串常量 + 被多文件引用」，就必须收敛到一个来源。`product_identity.py` 本来就是做这个的，spec、PowerShell 脚本都从它取值，唯独 `hid_elevation_windows.py` 自己抄了一份字面量——抄的那份没人会去改，bug 就这样静置了十个版本。
+
+---
+
+## 四、目录结构
 
 ```
 .
 ├── README.md                  ← 本文件
 ├── CHANGELOG.md               ← 版本改动记录
-├── LICENSE.md                 ← GPL-3.0（上游原样保留）
-├── COPYRIGHT.md               ← 版权声明（上游 + 本改版）
+├── LICENSE.md                 ← GPL-3.0 全文
+├── COPYRIGHT.md               ← 版权声明
 ├── THIRD_PARTY_*.md           ← 第三方组件声明与来源
 ├── device-profiles/           ← 设备档案（chromecast-remote / dji-mic-2）
 └── apps/windows/rc003/
-    ├── README.md              ← 上游技术文档（保留）
+    ├── README.md              ← 技术文档
     ├── build/
     │   ├── RemoteMicRC003.spec        ← PyInstaller 打包配置
     │   ├── fetch-vb-cable.ps1         ← 拉取 VB-Cable 驱动包（构建必需）
@@ -326,7 +283,7 @@ py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successf
 
 ---
 
-## 七、构建
+## 五、构建
 
 ### 环境要求
 
@@ -369,7 +326,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.1
 |---|---|---|
 | `build/third_party/VBCABLE_Driver_Pack45.zip` | **必需**，缺失则 fail closed | VB-Cable 虚拟声卡驱动，spec 第 204 行写入产物 |
 | `build/third_party/quarbor-keyboard/`（5 个文件） | 必需 | 构建期由 `fetch-quarbor-driver.py` 按 SHA-256 校验 |
-| `frida_assets/frida-gadget-*.dll.xz` | **不需要** | 上游已列为 retired，打包版走 `xiaomi_input_reports`，不加载 Frida |
+| `frida_assets/frida-gadget-*.dll.xz` | **不需要** | 已 retired，打包版走 `xiaomi_input_reports`，不加载 Frida |
 
 两个必需资产已入库并锁定字节级一致（`.gitattributes` 里 `third_party/** -text` 禁止换行规范化，否则 SHA-256 校验会失败、构建直接中止）。
 
@@ -383,7 +340,7 @@ py -3.12 -m ovb_rc003 --version      # 应输出 1.1.1
 
 ---
 
-## 八、使用
+## 六、使用
 
 1. **配对**：Windows 设置 → 蓝牙 → 添加设备，遥控器长按「返回键 + 主页键」直到指示灯闪烁，在列表里选中它。
 2. **启动服务**：首次运行需要管理员权限（要装虚拟声卡、要访问 BLE）。启动后在设置窗口点「启动服务」。
@@ -393,29 +350,29 @@ py -3.12 -m ovb_rc003 --version      # 应输出 1.1.1
 
 ---
 
-## 九、版本策略
+## 七、版本策略
 
 - **大版本与次版本（1.x、2.x）由项目所有者决定**——代表功能方向上的变化。
 - **修订号（1.0.x）由维护者按改动量自行编排**，规则：修 bug 递增末位；加功能但不动设备支持面也递增末位；新增设备或重构架构时等所有者定次版本。
 - **发布硬要求（每次 Release 都必须满足，不随版本调整）**：
   1. Release 正文最顶部必须保留风险提示——「**游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。**」；
-  2. Release 正文必须附与上游 v1.0.146 的差异对照；
+  2. Release 正文必须说明本版本改了什么，以及关键能力、已知限制；
   3. 资产必须能从本页直接下载，并给出 SHA-256；
   4. 不得包含任何个人文件、个人路径或账号信息。
 
 ---
 
-## 十、已知限制
+## 八、已知限制
 
 - 仅支持 Windows，且需要 x64。
-- 仅支持谷歌 Chromecast 遥控器；小米遥控器 2 Pro 的设备档案已移除。
+- 仅支持谷歌 Chromecast 遥控器；DJI Mic 2 作为音频麦克风可用，不参与按键映射。
 - 虚拟声卡（VB-Cable）安装需要管理员权限，且安装/卸载后需要重启系统才彻底生效。
 - 本地语音模型（千问 0.6B / SenseVoice）转写后的文字**无法自动进入输入框**，这是走 Chatterfly 而不是本地模型的根本原因。本地模型路径仅是备用。
 - 不做代码签名（unsigned），Windows SmartScreen 会提示未知发布者。
 
 ---
 
-## 十一、致谢
+## 九、致谢
 
 - 上游项目：[ZSTDJan/windows-remote-mic-app](https://github.com/ZSTDJan/windows-remote-mic-app)，GPL-3.0-only。协议实现、界面与打包体系全部来自这里。
 - [VB-Audio VB-CABLE](https://vb-audio.com/Cable/)：donationware 虚拟声卡，本仓库按其许可原样附带未修改的厂商安装包。
