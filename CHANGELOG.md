@@ -10,19 +10,23 @@
 
 ## [1.1.2] — 2026-12-27
 
-### 变更 — 支持页「简介」改为独立署名，文档口径统一
+### 变更 — 支持页「简介」改为独立署名，许可说明可直接打开
 
-**内容。** 简介块原有四行：版权行、作者行、来源归属行、无担保与分发声明。本版删除来源归属行，保留其余三行。
+**简介块。** 原有四行：版权行、作者行、来源归属行、无担保与分发声明。本版删除来源归属行，保留其余三行。
 
-同时把两处「完整条款见仓库内 LICENSE.md」改为「完整条款见「说明与许可」文件夹中的 LICENSE.md」。原表述对只拿到压缩包的用户不成立——他们手上没有仓库。
+编号 1 的许可行原为「许可证：GPL-3.0-only（GNU 通用公共许可证第 3 版）。完整条款见「说明与许可」文件夹中的 LICENSE.md。」，末半句与下方版权块重复，删掉，只留前半句。
 
-**合规检查。** GPL-3.0 第 5 条 (d) 要求交互界面显示 Appropriate Legal Notices，其定义含四项：适当的版权声明、无担保声明、可按本许可证分发、如何查看许可证副本。改后四项仍在。`LICENSE.md` 全文与 `COPYRIGHT.md` 中的版权声明均未改动。
+版权块末句中的「说明与许可」与「LICENSE.txt」改为可点击链接：前者打开程序目录下的「说明与许可」文件夹，后者直接打开该文件夹里的许可证文件。链接文字用 `LICENSE.txt` 而非仓库里的 `LICENSE.md`，因为随包文件由 `build/stage-notices.ps1` 改名复制，包里实际只有 `.txt`。
+
+**合规检查。** GPL-3.0 第 5 条 (d) 要求交互界面显示 Appropriate Legal Notices，其定义含四项：适当的版权声明、无担保声明、可按本许可证分发、如何查看许可证副本。改后四项仍在，且「如何查看许可证副本」从文字描述变成了可点击入口。`LICENSE.md` 全文与 `COPYRIGHT.md` 中的版权声明均未改动。
 
 **改法。**
 
 | 文件 | 改动 |
 |---|---|
-| `src/ovb_rc003/qml/SupportPage.qml` | `licenseLine`、`aboutCopyrightNotice` 两处文案改写；区块上方注释同步改写 |
+| `src/ovb_rc003/qml/SupportPage.qml` | `licenseLine` 去掉重复末半句；`aboutCopyrightNotice` 改用 `Text.StyledText` + `linkColor`（`tokens.accentForeground`），两个词组改为 `<a>` 链接并经 `onLinkActivated` 分发；进入 Tab 焦点链，Enter/Return 打开文件夹，悬停链接显示手型 |
+| `src/ovb_rc003/settings_desktop.py` | 新增 `notices_directory()`（frozen 取 exe 所在目录，开发态取仓库 `apps/windows/rc003`）、`notices_license_path()`（发行包取 `LICENSE.txt`，开发态回落仓库 `LICENSE.md`）、`_open_local_target()`、`open_notices_folder()`、`open_notices_license()`，复用已有的 `shell_targets.open_external_target` 与 `ui._report_external_target` |
+| `src/ovb_rc003/qt_settings_app.py` | 新增 `openNoticesFolder()`、`openNoticesLicense()` 两个 slot |
 | `README.md` | 重写为以本项目为主体的九节结构，来源、动机、差异对照章节移除 |
 | `.github/releases/*.md` | 各版本说明同步重写，来源句与差异表移除，改为「关键能力」表 |
 
@@ -32,7 +36,12 @@
 简介可见文本（三行）：
 Copyright © 2026 vikingcabin
 作者：GitHub 上的 vikingcabin · github.com/vikingcabin
-本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.md。
+本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见「说明与许可」文件夹中的 LICENSE.txt。
+
+notices_directory()（开发态）：
+D:\代码\windows-remote-mic-app-main\apps\windows\rc003\说明与许可
+LICENSE.txt 存在：True
+py_compile settings_desktop.py / qt_settings_app.py：OK
 ```
 
 ---
