@@ -314,7 +314,7 @@ Item {
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Link
                     Accessible.name: qsTr("版权与许可说明")
-                    text: qsTr("Copyright © 2026 vikingcabin\n作者：GitHub 上的 vikingcabin · github.com/vikingcabin\n本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见 <a href='notices-folder'>「说明与许可」</a> 文件夹中的 <a href='notices-license'>LICENSE.txt</a>。")
+                    text: qsTr("Copyright © 2026 vikingcabin<br/>作者：GitHub 上的 vikingcabin · github.com/vikingcabin<br/>本程序不提供任何担保，可按 GPL-3.0 分发，完整条款见 <a href='notices-folder'>「说明与许可」</a> 文件夹中的 <a href='notices-license'>LICENSE.txt</a>。")
                     function openFolder() {
                         SettingsController.openNoticesFolder()
                     }
