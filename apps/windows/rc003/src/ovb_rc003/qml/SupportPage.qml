@@ -140,7 +140,7 @@ Item {
                         Layout.topMargin: root.tokens.spacingSmall
                         Layout.bottomMargin: root.tokens.spacingSmall
                         wrapMode: Text.Wrap
-                        text: qsTr("稳定使用后，可自行关闭日志开关，反馈时需要提前打开记录问题。")
+                        text: qsTr("关闭后不再写入任何日志文件：应用日志、诊断轨迹、故障报告都会停止；需要反馈问题时请先打开再复现。")
                     }
                 }
 

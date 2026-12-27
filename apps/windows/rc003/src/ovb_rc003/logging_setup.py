@@ -63,6 +63,9 @@ _configuration_lock = threading.Lock()
 _one_shot_write_lock = threading.Lock()
 _async_handlers = weakref.WeakSet()
 _async_handlers_lock = threading.Lock()
+# Rebuilt on demand after the user turns diagnostic logging off and back on.
+_application_handler_spec: Optional[dict] = None
+_log_suspended = False
 LOG_QUEUE_SIZE = 2048
 LOG_RETRY_SECONDS = 1.0
 
@@ -349,6 +352,12 @@ class EvidenceFileHandler(RotatingFileHandler):
             finally:
                 logging.Handler.close(self)
 
+    def discard_pending(self):
+        """Drop already-queued records so a user-requested stop writes nothing more."""
+        with self._pending_condition:
+            self._pending.clear()
+            self._dropped = 0
+
     def flush_pending(self, timeout=1.0):
         if self._worker is None:
             super().flush()
@@ -405,28 +414,101 @@ def application_log_health(directory: Path) -> dict:
             'write_failed': any(h._write_failed for h in handlers)}
 
 
+def application_log_enabled(root: Optional[Path] = None) -> bool:
+    """Whether the user's diagnostic-logging switch currently allows app.log.
+
+    Mirrors ``config._normalize_desktop_behavior``: a missing key means off, so a
+    settings file that lost the field can never resurrect logging the user turned
+    off. A fresh install still logs because ``config.default_config()`` writes the
+    key as ``True``. ``get_logger`` and the one-shot HID helper writer both honour
+    this, so a child process started while the switch is off creates no log either.
+    """
+
+    try:
+        settings = config.load_config(config.config_path(root))
+        return bool(settings.get("diagnostic_trace_enabled", False))
+    except Exception:
+        # Unreadable settings must not start writing behind the user's back.
+        return False
+
+
+def _handler_spec(root: Optional[Path] = None) -> dict:
+    return {
+        "path": log_dir(root) / LOG_FILENAME,
+        "maxBytes": LOG_MAX_BYTES,
+        "backupCount": LOG_BACKUP_COUNT,
+        "encoding": "utf-8",
+    }
+
+
+def _create_handler(spec: dict) -> "EvidenceFileHandler":
+    handler = EvidenceFileHandler(
+        spec["path"],
+        asynchronous=True,
+        maxBytes=spec["maxBytes"],
+        backupCount=spec["backupCount"],
+        encoding=spec["encoding"],
+    )
+    handler.addFilter(PrivacySafeExceptionFilter())
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    return handler
+
+
 def get_logger(root: Optional[Path] = None) -> logging.Logger:
-    global _configured
+    global _configured, _application_handler_spec, _log_suspended
     logger = logging.getLogger(LOGGER_NAME)
     with _configuration_lock:
         if _configured:
             return logger
 
         logger.setLevel(logging.INFO)
-        directory = log_dir(root)
-
-        handler = EvidenceFileHandler(
-            directory / LOG_FILENAME,
-            asynchronous=True,
-            maxBytes=LOG_MAX_BYTES,
-            backupCount=LOG_BACKUP_COUNT,
-            encoding="utf-8",
-        )
-        handler.addFilter(PrivacySafeExceptionFilter())
-        handler.setFormatter(logging.Formatter(LOG_FORMAT))
-        logger.addHandler(handler)
+        _application_handler_spec = _handler_spec(root)
         _configured = True
+        if not application_log_enabled(root):
+            # The user turned logging off: keep the logger usable but unattached,
+            # so nothing is written until they turn it back on.
+            _log_suspended = True
+            return logger
+        _log_suspended = False
+        logger.addHandler(_create_handler(_application_handler_spec))
     return logger
+
+
+def set_application_log_enabled(enabled: bool, root: Optional[Path] = None) -> bool:
+    """Attach or fully detach the application log handler for this process.
+
+    Detaching stops the asynchronous writer, drops records already queued, closes
+    the file and releases the shared fault-report writer - so a user who turned
+    logging off gets no further app.log or diagnostic-report.json writes. The
+    switch is the user's explicit instruction; nothing keeps recording behind it.
+    """
+
+    global _configured, _application_handler_spec, _log_suspended
+    enabled = bool(enabled)
+    logger = logging.getLogger(LOGGER_NAME)
+    with _configuration_lock:
+        attached = [h for h in logger.handlers if isinstance(h, EvidenceFileHandler)]
+        if not enabled:
+            if not attached:
+                _log_suspended = True
+                return False
+            for handler in attached:
+                handler.discard_pending()
+                logger.removeHandler(handler)
+                with _async_handlers_lock:
+                    _async_handlers.discard(handler)
+                handler.close()
+            _log_suspended = True
+            return True
+        _log_suspended = False
+        if attached:
+            return False
+        logger.setLevel(logging.INFO)
+        if _application_handler_spec is None:
+            _application_handler_spec = _handler_spec(root)
+        logger.addHandler(_create_handler(_application_handler_spec))
+        _configured = True
+    return True
 
 
 def write_parent_hid_helper_event(
@@ -441,6 +523,9 @@ def write_parent_hid_helper_event(
     Elevated helper entry points must not call this function: LocalAppData is
     user controlled and therefore not a valid privileged write destination.
     """
+
+    if not application_log_enabled(root):
+        return False
 
     safe_event = str(event)
     if _HID_EVENT_MARKER_PATTERN.fullmatch(safe_event) is None:

@@ -23,10 +23,14 @@ def set_diagnostic_trace_enabled(ui, enabled: bool) -> None:
         return
     ui._diagnostic_trace_enabled = enabled
     ui.desktopBehaviorChanged.emit()
+    # The switch is the user's instruction, not a hint: detaching here means the
+    # settings process itself stops appending to app.log immediately, instead of
+    # keeping a writer alive behind a button that reads "off".
+    logging_setup.set_application_log_enabled(enabled, ui._config_root)
     bridge_launcher.reload_in_process_bridge_settings()
     ui._set_error_message("", ui._SUPPORT_PAGE_INDEX)
     ui._set_status_message(
-        "已开启诊断日志。" if enabled else "已关闭诊断日志。",
+        "已开启诊断日志。" if enabled else "已关闭诊断日志，日志写入已停止。",
         ui._SUPPORT_PAGE_INDEX,
     )
 

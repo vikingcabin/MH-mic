@@ -151,13 +151,19 @@ def reload_settings_if_changed(bridge) -> None:
     removed_voice_bindings = change.removed_voice_bindings
     trigger_mode, voice_hotkey = key_mapping.VoiceTriggerMode.HOLD, change.hotkey
     trace_was_enabled = bridge._diagnostic_trace.enabled
-    bridge._diagnostic_trace.set_enabled(
-        bool(refreshed_config.get("diagnostic_trace_enabled", False))
-    )
-    if trace_was_enabled != bridge._diagnostic_trace.enabled:
+    trace_now_enabled = bool(refreshed_config.get("diagnostic_trace_enabled", False))
+    if trace_now_enabled and not trace_was_enabled:
+        # Re-attach app.log first so the transition line below really lands.
+        logging_setup.set_application_log_enabled(True, bridge._config_root)
+    bridge._diagnostic_trace.set_enabled(trace_now_enabled)
+    if trace_was_enabled != trace_now_enabled and trace_now_enabled:
         logging_setup.log_diagnostic(bridge._logger, 'trace_collection_state',
                                      operation_id=getattr(bridge, '_diagnostic_application_id', None),
-                                     enabled=bridge._diagnostic_trace.enabled)
+                                     enabled=True)
+    if trace_was_enabled and not trace_now_enabled:
+        # Detach last, after the detailed trace is already closed: the switch is
+        # an instruction to stop writing, not a request to write more quietly.
+        logging_setup.set_application_log_enabled(False, bridge._config_root)
     with bridge._voice_shortcut.lock:
         with bridge._button_mapping_lock:
             refreshed_settings = (trigger_mode, voice_hotkey.serialize())

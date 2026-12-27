@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.1.2** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.1.3** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -67,7 +67,7 @@
 
 ## 三、关键实现说明
 
-> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包说明，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复。
+> 1–5 项是 1.0.1 打下的底子，第 6 项是 1.0.2 的界面收口，第 7 项是 1.0.3 的支持页清理，第 8 项是 1.0.4 的更新入口改向，第 9 项是 1.0.5 的数据目录独立与随包说明，第 10 项是 1.0.6 的应用自带语音修复与界面适配，第 11 项是 1.1.0 的支持页版权与免责声明，第 12 项是 1.1.1 的权限助手文件名修复，第 13 项是 1.1.3 的日志开关即时停止。
 
 ### 1. 产品身份与命名的单一来源
 
@@ -80,7 +80,7 @@
 | `WINDOWS_PRODUCT_NAME` | `MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `MH-mic` |
-| `VERSION` | `1.1.2` |
+| `VERSION` | `1.1.3` |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别旧版本的历史布局（老版本运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -258,6 +258,50 @@ py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successf
 
 **这件事的教训**：改产品名时，只要某个文件名是「字符串常量 + 被多文件引用」，就必须收敛到一个来源。`product_identity.py` 本来就是做这个的，spec、PowerShell 脚本都从它取值，唯独 `hid_elevation_windows.py` 自己抄了一份字面量——抄的那份没人会去改，bug 就这样静置了十个版本。
 
+### 13. 关闭诊断日志开关即停止一切写入（1.1.3）
+
+**症状。** 「设置 → 支持」里的「诊断日志」开关关掉后，状态栏确实显示「已关闭诊断日志」，但 `%LOCALAPPDATA%\MH-mic\logs` 下的文件仍在增长：`app.log` 每秒数条，`diagnostic-report.json` 也在刷新。
+
+**根因。** 这个开关原先只接到了 `DiagnosticTrace`，也就是只停掉 `diagnostic-trace.jsonl` 那一份。另外两份数据由常驻的 `EvidenceFileHandler`（异步轮转文件处理器）独立负责：
+
+| 文件 | 由谁写 | 与开关的关系 |
+|---|---|---|
+| `diagnostic-trace.jsonl` | `DiagnosticTrace` | 开关直接控制 |
+| `app.log` | `EvidenceFileHandler`，常驻挂载 | 无关 |
+| `diagnostic-report.json` | 处理器同时 `acquire_fault_report()` 提交给共享报告写入器 | 无关 |
+
+`chromecast_client._observe_evidence()` 里对非语音轮次的证据一律无条件 `logger.info("Chromecast evidence ...")`，连接期间每 2 秒一条 `summary`、外加每个 stage 一条，十分钟左右就写满 512 KiB 触发轮转。所以「关了还在写」在实际使用中非常显眼。
+
+更根本的一点：开关是使用者主动关的。关掉之后仍在后台写，等于把界面上的承诺当成了装饰——这不该是一个长期设置应有的行为。
+
+**改法。**
+
+| 位置 | 改动 |
+|---|---|
+| `logging_setup.application_log_enabled()` | 新增。读 `config.json` 的 `diagnostic_trace_enabled`；键缺失按 `False` 处理，与 `config._normalize_desktop_behavior` 的规范化结果保持一致 |
+| `logging_setup.get_logger()` | 开关关闭时不挂 `EvidenceFileHandler`，连 `logs` 目录都不创建，新起的子进程同样遵守 |
+| `logging_setup.set_application_log_enabled()` | 新增。关闭：先丢弃队列中未落盘的记录 → `removeHandler` → 停异步 worker → `close()` 关文件句柄 → 释放共享故障报告写入器；打开：按缓存的处理器规格重建 |
+| `EvidenceFileHandler.discard_pending()` | 新增。关闭瞬间不再把排队中的旧记录补写出去 |
+| `logging_setup.write_parent_hid_helper_event()` | 开关关闭时直接返回 `False`，不再写 `hid-helper.log` |
+| `settings_diagnostics.set_diagnostic_trace_enabled()` | 保存开关后立即对本进程卸载/重建处理器，界面进程自己也不留句柄 |
+| `bridge_configuration.reload_settings_if_changed()` | 后台 bridge 检到开关翻转时同步处理；关闭路径先停详细轨迹，最后才卸 `app.log`，避免为了留痕多写一条 |
+| `qml/SupportPage.qml` | 顶部提示改为「关闭后不再写入任何日志文件：应用日志、诊断轨迹、故障报告都会停止；需要反馈问题时请先打开再复现」 |
+
+**验证（临时目录，脚本与目录已删除）。**
+
+```text
+开关为 True：首次写入后 app.log 64 字节 → 再写 5 条约 379 字节
+set_application_log_enabled(False) 返回 True
+关闭后写 50 条：379 → 379 字节，文件未增长
+关闭后该文件可被重命名（句柄确实已释放）：True
+重新打开后再写一条：445 字节，末行内容正确落盘
+另一进程中开关为 False：handlers=0，app.log 不存在，logs 目录不创建
+同一状态下写 helper 事件：返回 False，hid-helper.log 不存在
+故障报告写入器数量：0
+```
+
+**边界。** 关闭期间发生的问题不会留下任何本地证据，重新打开后恢复记录，但不会补写关闭期间的内容；已写出的文件不会被自动删除，需要清理就手动删 `%LOCALAPPDATA%\MH-mic\logs`。
+
 ---
 
 ## 四、目录结构
@@ -279,7 +323,7 @@ py -3.12 -m ovb_rc003 --dry-run      → all ovb_rc003 modules imported successf
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.1.2）
+        ├── VERSION                    ← 版本号（1.1.3）
         ├── product_identity.py        ← 命名与版本真相源
         ├── qml/                       ← 42 个 Qt Quick 界面文件
         └── *.py                       ← 业务模块（193 个）
@@ -308,18 +352,18 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\MH-mic 1.1.2\MH-mic 1.1.2.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
+产物：`<输出目录>\MH-mic 1.1.3\MH-mic 1.1.3.exe` + `程序文件\` + `说明与许可\`（2151 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.2'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\MH-mic 1.1.3'
 ```
 
 打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
 
 ```powershell
-pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.2'
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.3'
 ```
 
 它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
@@ -339,7 +383,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\MH-mic 1.1.2
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.1.2
+py -3.12 -m ovb_rc003 --version      # 应输出 1.1.3
 ```
 
 ---
@@ -373,6 +417,7 @@ py -3.12 -m ovb_rc003 --version      # 应输出 1.1.2
 - 虚拟声卡（VB-Cable）安装需要管理员权限，且安装/卸载后需要重启系统才彻底生效。
 - 本地语音模型（千问 0.6B / SenseVoice）转写后的文字**无法自动进入输入框**，这是走 Chatterfly 而不是本地模型的根本原因。本地模型路径仅是备用。
 - 不做代码签名（unsigned），Windows SmartScreen 会提示未知发布者。
+- 关闭「诊断日志」开关后不再产生任何本地日志文件；此时出现的问题没有现场证据，需要先打开开关再复现。
 
 ---
 

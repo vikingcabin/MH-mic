@@ -8,6 +8,41 @@
 
 ---
 
+## [1.1.3] — 2026-12-27
+
+### 修复 — 关闭「诊断日志」开关后仍在后台写入 `app.log` 与故障报告
+
+**症状。** 关闭「设置 → 支持」的「诊断日志」开关后，状态栏显示已关闭，`diagnostic-trace.jsonl` 也确实停在最后一条 `session_finished`；但同一日志目录下的 `app.log` 仍在每秒数条增长，`diagnostic-report.json` 也继续刷新。遥控器连接期间十分钟左右就能写满 512 KiB 并轮转到 `app.log.1`。
+
+**根因。** 开关只接到 `DiagnosticTrace` 一条链路。`app.log` 由常驻的 `EvidenceFileHandler` 独立写，`diagnostic-report.json` 由同一处理器 `acquire_fault_report()` 驱动，二者都不读开关；`chromecast_client._observe_evidence()` 对非语音轮次的证据无条件 `logger.info("Chromecast evidence ...")`，`log_diagnostic` 的注释甚至写着 "even with trace off"。这不是漏判，是原先有意保留的少量事件，但对使用者而言等同于「关了还在偷偷写」。
+
+**改法。** 关闭即彻底静默：卸载处理器、关闭句柄、释放故障报告写入器。
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/logging_setup.py` | 新增 `application_log_enabled()`（读 `config.json` 的 `diagnostic_trace_enabled`，键缺失按 `False`）、`_handler_spec()`、`_create_handler()`、`set_application_log_enabled()`；`get_logger()` 在开关关闭时不挂处理器且不创建 `logs` 目录；`EvidenceFileHandler` 新增 `discard_pending()` 丢弃队列中未落盘记录；`write_parent_hid_helper_event()` 在关闭时返回 `False`，不再写 `hid-helper.log` |
+| `src/ovb_rc003/settings_diagnostics.py` | 保存开关后立即对本进程调用 `set_application_log_enabled()`；关闭时状态栏文案改为「已关闭诊断日志，日志写入已停止。」 |
+| `src/ovb_rc003/bridge_configuration.py` | 后台 bridge 检到开关翻转时同步卸载/重建处理器；关闭路径先停详细轨迹、最后才卸 `app.log`，避免为了留痕多写一条 |
+| `src/ovb_rc003/qml/SupportPage.qml` | 顶部提示改为「关闭后不再写入任何日志文件：应用日志、诊断轨迹、故障报告都会停止；需要反馈问题时请先打开再复现」 |
+| `README.md` | 新增「关闭诊断日志开关即停止一切写入（1.1.3）」一节；已知限制补充「关闭后不再产生本地日志，出问题需先打开开关再复现」 |
+
+**验证（临时目录，脚本与目录已删除）。**
+
+```text
+开关 True：写入后 app.log 64 字节 → 再写 5 条约 379 字节
+set_application_log_enabled(False) → True
+关闭后写 50 条：仍 379 字节，未增长
+关闭后文件可重命名（句柄已释放）：True
+重新打开后写一条：445 字节，末行正确落盘
+新进程 + 开关 False：handlers=0，app.log 与 logs 目录都不创建
+同状态下写 helper 事件：False，hid-helper.log 不存在
+故障报告写入器数量：0
+```
+
+**边界。** 关闭期间的问题不留本地证据；重新打开后恢复记录但不补写历史；已写出的文件不自动删除。
+
+---
+
 ## [1.1.2] — 2026-12-27
 
 ### 变更 — 支持页「简介」改为独立署名，许可说明可直接打开
