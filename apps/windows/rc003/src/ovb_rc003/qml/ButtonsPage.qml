@@ -38,6 +38,13 @@ Item {
     readonly property bool hasPendingEditorDraft:
         actionEditor.visible && actionEditor.draftDirty
 
+    // 菜单宽度按文字实际排版宽度算：中文不同字宽用 FontMetrics 量，避免
+    // 依赖 contentItem.implicitWidth 时把自己越量越窄，最后显示成「…」。
+    FontMetrics {
+        id: chipMenuMetrics
+        font: mappingChipMenuDelete.font
+    }
+
     // 标签条右键菜单：整页只有一个实例，不在标签委托里各建一份。
     // 委托在数据刷新时会重建，若弹层挂在委托里，会随委托一起被销毁，
     // 表现就是右键点了没反应。这里由委托只把“删哪个”传进来。
@@ -46,7 +53,10 @@ Item {
         objectName: "mappingChipMenu"
         property string targetId: ""
         property string targetLabel: ""
-        width: mappingChipMenuDelete.implicitWidth + 2 * padding + 2
+        readonly property int glyphWidth: mappingChipMenuDelete.leadingGlyph.length > 0
+            ? root.tokens.iconSize + root.tokens.spacingTiny : 0
+        readonly property real textWidth: chipMenuMetrics.advanceWidth(mappingChipMenuDelete.text)
+        width: Math.min(root.width - 8, padding * 2 + 14 + glyphWidth + textWidth + 2)
         height: mappingChipMenuDelete.implicitHeight + 2 * padding
         padding: 4
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -72,6 +82,7 @@ Item {
             flat: true
             danger: true
             leadingGlyph: "\uE74D"
+            width: mappingChipMenu.width - 2 * mappingChipMenu.padding
             text: qsTr("删除「%1」的映射").arg(mappingChipMenu.targetLabel)
             onClicked: {
                 SettingsController.removeMappingTarget(mappingChipMenu.targetId)
@@ -1552,9 +1563,8 @@ Item {
                         Layout.preferredWidth: 1
                         Layout.fillHeight: true
                         segmentedItem: true
-                        highlighted: SettingsController.mappingTargetId.length > 0
-                        // 提醒就写在这枚按钮里：当前编辑的是哪一层，以及点它
-                        // 就能增加其他单独设置的应用映射。
+                        // 两态同一种外观：始终是灰底、常规字重，不做「选中」
+                        // 高亮，避免切到某个应用时这枚按钮突然变白变粗。
                         property string barText: ""
                         text: barText
                         function refreshText() {
