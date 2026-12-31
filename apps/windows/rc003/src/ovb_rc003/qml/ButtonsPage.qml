@@ -1506,6 +1506,32 @@ Item {
                 }
             }
 
+            // 已经单独改过键的应用直接铺在这一排，点一下就切过去编辑；
+            // 没改过任何键的应用不占位，仍可从“映射对象”里挑。
+            Flow {
+                id: mappingConfiguredStrip
+                objectName: "mappingConfiguredStrip"
+                visible: SettingsController.mappingConfiguredApps.length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: implicitHeight
+                spacing: 3
+
+                Repeater {
+                    model: SettingsController.mappingConfiguredApps
+                    CompactButton {
+                        objectName: "mappingConfiguredChip_" + modelData.id
+                        tokens: root.tokens
+                        pillShaped: true
+                        highlighted: SettingsController.mappingTargetId === modelData.id
+                        text: modelData.overrides > 0
+                            ? modelData.label + " · " + modelData.overrides
+                            : modelData.label
+                        Accessible.name: qsTr("编辑%1的独立按键映射").arg(modelData.label)
+                        onClicked: SettingsController.selectMappingTarget(modelData.id)
+                    }
+                }
+            }
+
             UiLabel {
                 id: mappingTargetHint
                 objectName: "mappingTargetHint"

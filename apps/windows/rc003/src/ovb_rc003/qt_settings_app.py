@@ -2755,6 +2755,11 @@ def _load_qt_classes() -> dict:
             lambda self: self._mapping_target_rows,
             notify=mappingTargetsChanged,
         )
+        mappingConfiguredApps = Property(
+            list,
+            lambda self: settings_app_mapping.configured_rows(self),
+            notify=mappingTargetsChanged,
+        )
         mappingTargetId = Property(
             str,
             lambda self: self._mapping_target_id,

@@ -148,6 +148,37 @@ def _pretty_name(executable: str) -> str:
     return stem[:1].upper() + stem[1:] if stem else executable
 
 
+def configured_rows(ui) -> List[dict]:
+    """Applications that already carry at least one override.
+
+    Drives the inline strip under the target bar: an application the user never
+    touched has nothing to edit there, so it stays out of the strip and remains
+    reachable from the picker only. The application currently being edited is
+    always listed, otherwise adding one and not changing a key yet would make it
+    vanish mid-edit.
+    """
+
+    document = getattr(ui, "_app_bindings", None)
+    if not isinstance(document, dict):
+        return []
+    current = target_id(ui)
+    rows: List[dict] = []
+    for app_id, row in sorted(app_bindings.records_for(document, device_key(ui)).items()):
+        if not isinstance(row, dict):
+            continue
+        count = app_bindings.override_count(row)
+        if not count and app_id != current:
+            continue
+        rows.append({
+            "id": app_id,
+            "label": str(row.get("display_name") or app_id),
+            "overrides": count,
+            "enabled": bool(row.get("enabled", True)),
+        })
+    rows.sort(key=lambda entry: (entry["label"].casefold(), entry["id"]))
+    return rows
+
+
 def picker_rows(ui) -> List[dict]:
     """Everything the picker lists: global, configured apps, then running apps."""
 
