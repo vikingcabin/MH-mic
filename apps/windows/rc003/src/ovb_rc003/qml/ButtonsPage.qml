@@ -1552,33 +1552,40 @@ Item {
                             onClicked: chipMenu.popup(chip, 0, chip.height + 2)
                         }
 
-                        Menu {
+                        Popup {
                             id: chipMenu
                             objectName: "mappingConfiguredMenu_" + chipHolder.entry.id
-                            width: 168
+                            width: deleteRow.implicitWidth + 2 * padding + 2
+                            height: deleteRow.implicitHeight + 2 * padding
                             padding: 4
-                            palette.window: root.tokens.surface
-                            palette.base: root.tokens.surface
-                            palette.text: root.tokens.textPrimary
-                            palette.buttonText: root.tokens.textPrimary
-                            palette.highlight: root.tokens.accentSoft
-                            palette.highlightedText: root.tokens.textPrimary
+                            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
                             background: Rectangle {
-                                implicitWidth: 168
                                 radius: root.tokens.cornerRadiusControl
                                 color: root.tokens.surface
                                 border.width: root.tokens.hairlineWidth
                                 border.color: root.tokens.buttonBorder
+                                Rectangle {
+                                    z: -1
+                                    y: 1
+                                    width: parent.width - 6
+                                    height: parent.height
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    radius: parent.radius
+                                    color: root.tokens.surfaceShadow
+                                }
                             }
-
-                            MenuItem {
+                            contentItem: CompactButton {
+                                id: deleteRow
                                 objectName: "mappingConfiguredDelete_" + chipHolder.entry.id
-                                height: 28
-                                font.family: root.tokens.fontFamily
-                                font.pixelSize: root.tokens.fontSizeControl
+                                tokens: root.tokens
+                                flat: true
+                                danger: true
+                                leadingGlyph: "\uE74D"
                                 text: qsTr("删除「%1」的映射").arg(chipHolder.entry.label)
-                                onTriggered: SettingsController.removeMappingTarget(
-                                    chipHolder.entry.id)
+                                onClicked: {
+                                    SettingsController.removeMappingTarget(chipHolder.entry.id)
+                                    chipMenu.close()
+                                }
                             }
                         }
                     }
@@ -1597,9 +1604,7 @@ Item {
                 wrapMode: Text.WordWrap
                 visible: hintText.length > 0
                 function refresh() {
-                    hintText = SettingsController.mappingTargetId.length > 0
-                        ? SettingsController.mappingTargetLayerHint()
-                        : qsTr("编辑的是全局映射：所有应用都按这一套响应。")
+                    hintText = SettingsController.mappingTargetLayerHint()
                 }
                 Component.onCompleted: refresh()
                 Connections {
