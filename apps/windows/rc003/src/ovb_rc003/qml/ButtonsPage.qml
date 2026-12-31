@@ -15,6 +15,7 @@ Item {
     signal selectRemoteRequested()
     property var tokens
     MappingPresetsDialog { id: mappingPresetsDialog; tokens: root.tokens }
+    MappingTargetDialog { id: mappingTargetDialog; tokens: root.tokens }
     readonly property var leftButtonIds: SettingsController.isRc003Device
         ? ["power", "up", "left", "back", "home", "menu"]
         : ["up", "left", "down", "back", "home", "youtube", "power"]
@@ -1469,6 +1470,63 @@ Item {
                         segmentedItem: true
                         KeyNavigation.backtab: root.backTabTarget
                     }
+                }
+            }
+
+            SectionFrame {
+                id: mappingTargetBar
+                objectName: "mappingTargetBar"
+                tokens: root.tokens
+                fillColor: tokens.segmentedTrack
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                horizontalPadding: 3
+                verticalPadding: 3
+                radius: tokens.cornerRadiusSmall
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 3
+
+                    // 映射对象：全局，或某个程序单独一套。和应用里其它分段入口
+                    // 保持同一外观，避免多出一行“表单感”控件。
+                    CompactButton {
+                        id: mappingTargetButton
+                        objectName: "mappingTargetButton"
+                        tokens: root.tokens
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        segmentedItem: true
+                        highlighted: SettingsController.mappingTargetId.length > 0
+                        text: qsTr("映射对象：") + SettingsController.mappingTargetLabel
+                        onClicked: mappingTargetDialog.open()
+                    }
+                }
+            }
+
+            UiLabel {
+                id: mappingTargetHint
+                objectName: "mappingTargetHint"
+                tokens: root.tokens
+                kind: noteKind
+                Layout.fillWidth: true
+                property string hintText: ""
+                text: hintText
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                visible: hintText.length > 0
+                function refresh() {
+                    hintText = SettingsController.mappingTargetId.length > 0
+                        ? SettingsController.mappingTargetLayerHint()
+                        : qsTr("编辑的是全局映射：所有应用都按这一套响应。")
+                }
+                Component.onCompleted: refresh()
+                Connections {
+                    target: SettingsController
+                    function onMappingTargetChanged() { mappingTargetHint.refresh() }
+                    function onMappingTargetsChanged() { mappingTargetHint.refresh() }
                 }
             }
 

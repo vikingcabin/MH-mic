@@ -562,12 +562,12 @@ def _on_button_event_serialized(
         return
 
     with bridge._button_mapping_lock:
-        modifier = key_mapping.button_combo_modifier(bridge._bindings)
+        modifier = key_mapping.button_combo_modifier(bridge._effective_button_bindings())
         configured_combo_buttons = frozenset(
             candidate
             for candidate in key_mapping.COMBO_ACTION_BUTTON_IDS
             if key_mapping.button_combo_action_for(
-                bridge._bindings, candidate
+                bridge._effective_button_bindings(), candidate
             ).kind
             != key_mapping.ActionKind.DISABLED
         )
@@ -610,12 +610,12 @@ def _dispatch_button_combo_commands(
 
 
 def _on_button_combo_trigger(bridge, button_id: str) -> None:
-    action = key_mapping.button_combo_action_for(bridge._bindings, button_id)
+    action = key_mapping.button_combo_action_for(bridge._effective_button_bindings(), button_id)
     if action.kind == key_mapping.ActionKind.DISABLED:
         return
     bridge._logger.info(
         "button combination triggered: modifier=%s button=%s action=%s",
-        key_mapping.button_combo_modifier(bridge._bindings),
+        key_mapping.button_combo_modifier(bridge._effective_button_bindings()),
         button_id,
         action.kind.value,
     )
@@ -624,7 +624,7 @@ def _on_button_combo_trigger(bridge, button_id: str) -> None:
 
 def is_mouse_hold_button(bridge, button_id: str) -> bool:
     return key_mapping.button_action_for(
-        bridge._bindings, button_id, key_mapping.ButtonTrigger.LONG_PRESS
+        bridge._effective_button_bindings(), button_id, key_mapping.ButtonTrigger.LONG_PRESS
     ).kind in key_mapping.MOUSE_HOLD_BUTTONS
 
 
@@ -678,11 +678,11 @@ def _release_pending_mouse_holds_locked(bridge) -> bool:
 
 
 def _is_button_combo_participant(bridge, button_id: str) -> bool:
-    modifier = key_mapping.button_combo_modifier(bridge._bindings)
+    modifier = key_mapping.button_combo_modifier(bridge._effective_button_bindings())
     if modifier is None:
         return False
     return button_id == modifier or (
-        key_mapping.button_combo_action_for(bridge._bindings, button_id).kind
+        key_mapping.button_combo_action_for(bridge._effective_button_bindings(), button_id).kind
         != key_mapping.ActionKind.DISABLED
     )
 
@@ -692,7 +692,7 @@ def is_button_action_configured(
 ) -> bool:
     if button_id in bridge._removed_voice_bindings:
         return False
-    action = key_mapping.button_action_for(bridge._bindings, button_id, trigger)
+    action = key_mapping.button_action_for(bridge._effective_button_bindings(), button_id, trigger)
     if action.kind == key_mapping.ActionKind.DISABLED:
         return False
     if key_mapping.is_voice_action(action):
@@ -716,7 +716,7 @@ def is_button_action_configured(
 
 def is_button_repeatable(bridge, button_id: str) -> bool:
     action = key_mapping.button_action_for(
-        bridge._bindings,
+        bridge._effective_button_bindings(),
         button_id,
         key_mapping.ButtonTrigger.SINGLE_CLICK,
     )
@@ -735,7 +735,7 @@ def is_button_repeatable(bridge, button_id: str) -> bool:
 
 def button_repeat_interval(bridge, button_id: str, repeat_count: int) -> float:
     action = key_mapping.button_action_for(
-        bridge._bindings,
+        bridge._effective_button_bindings(),
         button_id,
         key_mapping.ButtonTrigger.SINGLE_CLICK,
     )
@@ -768,7 +768,7 @@ def on_button_trigger(
         )
         return
     action = key_mapping.button_action_for(
-        bridge._bindings,
+        bridge._effective_button_bindings(),
         button_id,
         key_mapping.ButtonTrigger(trigger.value),
     )

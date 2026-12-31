@@ -8,6 +8,45 @@
 
 ---
 
+## [1.2.0] — 2026-12-31
+
+### 新增 — 按键映射可按前台应用区分
+
+**背景。** 此前只有一套全局映射，切到哪个程序都是同一批动作。实际用法并不一样：在豆包上希望方向键翻候选、确定键发送；在浏览器里希望上下是滚动、返回是后退。本版让同一颗键在不同程序里干不同的事。
+
+**模型。** 全局表永远是底座，每个应用只存改过的键（增量覆盖），没改的继续跟随全局；每份应用覆盖可单独开关，关掉立即回落全局。
+
+| 文件 | 改动 |
+|---|---|
+| `src/ovb_rc003/foreground_app.py` | 新增：前台应用识别（`QueryFullProcessImageNameW`）、UWP 反查、自身进程排除、运行中应用枚举 |
+| `src/ovb_rc003/app_bindings.py` | 新增：逐应用覆盖表存储（schema 1、严格校验、原子写、`merge_bindings`、`diff_bindings`、`override_count`） |
+| `src/ovb_rc003/bridge_apps.py` | 新增：运行时生效表解析（加载 / 坏库回落 / mtime 热重载 / 手势内记忆化 / `effective_bindings` / `describe_overrides`） |
+| `src/ovb_rc003/settings_app_mapping.py` | 新增：设置侧「映射对象」模型（视图合并、添加/移除/开关/恢复、补丁回写） |
+| `src/ovb_rc003/bridge_buttons.py` | 11 处映射读取由 `bridge._bindings` 改为 `bridge._effective_button_bindings()` |
+| `src/ovb_rc003/config.py` | 新增 `APP_BINDINGS_FILENAME`、`app_bindings_path()` |
+| `src/ovb_rc003/bridge_configuration.py` | 载入设置时加载覆盖表；按键表切换时刷新；设置轮询中检测覆盖表改动 |
+| `src/ovb_rc003/app.py` | 新增 `_effective_button_bindings()` 委托 |
+| `src/ovb_rc003/qt_settings_app.py` | 新增 `mappingTargets` / `mappingTargetId` / `mappingTargetLabel` / `mappingTargetOverrideCount` 属性与六个槽 |
+| `src/ovb_rc003/qml/MappingTargetDialog.qml` | 新增：映射对象选择器（全局 / 已配置 / 正在运行 / 手动选 exe，含开关、恢复、删除） |
+| `src/ovb_rc003/qml/ButtonsPage.qml` | 「选择遥控器」下方新增「映射对象」入口与提示行 |
+
+**刻意不改。** 麦克风键与语音相关映射继续读全局表（语音是独立生命周期，录音中途换表会丢结束动作）；`key_bindings.json` 结构不动，旧版本程序读到 `app_bindings.json` 会直接忽略。
+
+**边界。** 只到程序（exe）一级：同一 exe 的不同窗口/网页标签分不开；UWP 前台进程为 `ApplicationFrameHost.exe` 时反查真实应用，反查失败回落全局；目标程序以管理员权限运行、读不到 exe 路径时回落全局并记日志；本程序自身窗口在前台时一律走全局；独占全屏游戏可识别但注入仍受反作弊限制。
+
+**验证。**
+
+```text
+存储：MSEDGE.EXE → msedge.exe；保存后重载一致；坏文件抛 AppBindingsError
+合并：覆盖 up → arrow_down，未改的 ok 仍为 return，全局表未被污染
+反向：只写改过的键，无改动时补丁为空
+运行：伪造前台命中覆盖；关闭开关立即回落；改文件被 mtime 捡起
+设置：添加/切换/关闭/恢复/删除通过；只读模式拒绝新增
+QML：qmllint 无语法错误；离屏实例化 ButtonsPage，新控件全部命中；控制器契约缺失 0
+```
+
+**未做。** 按键卡片的「继承」角标留到下一版，本版用顶部提示行说明继承关系。
+
 ## [1.1.4] — 2026-12-27
 
 ### 变更 — 显示名加「无线麦」前缀，导航恢复「教程」页

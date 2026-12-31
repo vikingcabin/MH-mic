@@ -134,6 +134,7 @@ from . import (
     remote_selection,
     resources,
     settings_audio,
+    settings_app_mapping,
     settings_capture,
     settings_configuration,
     settings_desktop,
@@ -1121,6 +1122,8 @@ def _load_qt_classes() -> dict:
         feedbackPageIndexChanged = Signal()
         currentPageFeedbackChanged = Signal()
         selectedButtonIdChanged = Signal()
+        mappingTargetsChanged = Signal()
+        mappingTargetChanged = Signal()
         selectedDeviceIndexChanged = Signal()
         selectedDeviceChanged = Signal()
         remoteSelectionChanged = Signal()
@@ -1251,6 +1254,7 @@ def _load_qt_classes() -> dict:
             )
             settings_helper.initialize(self)
             settings_configuration.describe_load_issues(self)
+            settings_app_mapping.initialize(self)
             settings_devices.initialize(self)
             settings_helper.initialize_prompt(self)
             self._start_hidden = bool(start_hidden) and not self.configurationReadOnly
@@ -2745,6 +2749,68 @@ def _load_qt_classes() -> dict:
             return self._selected_button_id
 
         selectedButtonId = Property(str, _get_selected_button_id, notify=selectedButtonIdChanged)
+
+        mappingTargets = Property(
+            list,
+            lambda self: self._mapping_target_rows,
+            notify=mappingTargetsChanged,
+        )
+        mappingTargetId = Property(
+            str,
+            lambda self: self._mapping_target_id,
+            notify=mappingTargetChanged,
+        )
+        mappingTargetLabel = Property(
+            str,
+            lambda self: settings_app_mapping.target_label(self),
+            notify=mappingTargetChanged,
+        )
+        mappingTargetOverrideCount = Property(
+            int,
+            lambda self: settings_app_mapping.target_override_count(self),
+            notify=mappingTargetChanged,
+        )
+
+        @Slot(str, result="QVariantMap")
+        def selectMappingTarget(self, target: str) -> dict:
+            return settings_app_mapping.select_target(self, target)
+
+        @Slot(str, str, result="QVariantMap")
+        def addMappingTarget(self, executable: str, displayName: str) -> dict:
+            target = executable
+            if target.startswith("file:"):
+                from PySide6.QtCore import QUrl
+
+                target = QUrl(target).toLocalFile() or target
+            return settings_app_mapping.add_target(self, target, displayName)
+
+        @Slot(str, result="QVariantMap")
+        def removeMappingTarget(self, target: str) -> dict:
+            return settings_app_mapping.remove_target(self, target)
+
+        @Slot(str, bool, result="QVariantMap")
+        def setMappingTargetEnabled(self, target: str, enabled: bool) -> dict:
+            return settings_app_mapping.set_target_enabled(self, target, enabled)
+
+        @Slot(str, result="QVariantMap")
+        def resetMappingTarget(self, target: str) -> dict:
+            return settings_app_mapping.reset_target(self, target)
+
+        @Slot(result=list)
+        def runningMappingApplications(self) -> list:
+            return settings_app_mapping.running_rows()
+
+        @Slot(result=list)
+        def mappingPickerRows(self) -> list:
+            return settings_app_mapping.picker_rows(self)
+
+        @Slot(result=str)
+        def currentForegroundApplication(self) -> str:
+            return settings_app_mapping.current_foreground(self)
+
+        @Slot(result=str)
+        def mappingTargetLayerHint(self) -> str:
+            return settings_app_mapping.layer_hint(self)
 
         def _get_device_options(self) -> List[str]:
             return settings_devices.get_device_options(self)

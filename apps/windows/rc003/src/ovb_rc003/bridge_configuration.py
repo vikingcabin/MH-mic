@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import bridge_settings, voice_route
+from . import bridge_apps, bridge_settings, voice_route
 from . import config, hotkey, key_mapping, logging_setup, voice_controller
 
 
@@ -12,6 +12,7 @@ def load(bridge) -> None:
     bridge._bindings_path = config.key_bindings_path(bridge._config_root)
     bridge._settings_source = bridge_settings.SettingsSource(bridge._config_path, bridge._bindings_path)
     bridge._config, bridge._bindings = config.load_settings_pair(bridge._config_path, bridge._bindings_path)
+    bridge_apps.load(bridge)
 
 
 def initialize_pending(bridge) -> None:
@@ -98,6 +99,7 @@ def _activate_bindings_locked(bridge, bindings, removed_voice_bindings) -> None:
     bridge._button_combos.reset()
     bridge._bindings = bindings
     bridge._pending_bindings = None
+    bridge_apps.refresh(bridge)
     bridge._sync_physical_bindings_to_listener()
     bridge._removed_voice_bindings = removed_voice_bindings
     bridge._sync_navigation_prewarm()
@@ -137,6 +139,8 @@ def apply_pending_settings_if_idle(bridge) -> None:
 
 def reload_settings_if_changed(bridge) -> None:
     """Apply mapping and voice-setting edits without a bridge restart."""
+
+    bridge_apps.reload_if_changed(bridge)
 
     def retry():
         if bridge._event_loop.is_running():

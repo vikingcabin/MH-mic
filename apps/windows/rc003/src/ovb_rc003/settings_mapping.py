@@ -15,6 +15,7 @@ from . import (
     mapping_presets,
     remote_layout,
     resources,
+    settings_app_mapping,
     settings_ui,
 )
 from .settings_operations import _driver_action_active_event, _vb_cable_test_active_event
@@ -65,13 +66,14 @@ def load_bindings_into_model(ui) -> None:
     if ui._selected_button_id not in remote_layout.button_order(profile):
         ui._selected_button_id = "ok"
         ui.selectedButtonIdChanged.emit()
-    bindings = ui._bindings.get("bindings", {})
+    active_bindings = settings_app_mapping.view_bindings(ui)
+    bindings = active_bindings.get("bindings", {})
     display_map: Dict[str, str] = {}
     secondary_display_map: Dict[str, Dict[str, str]] = {}
     text_content_map: Dict[str, Dict[str, str]] = {}
     text_input_mode_map: Dict[str, Dict[str, str]] = {}
     program_path_map: Dict[str, Dict[str, str]] = {}
-    raw_display_notes = ui._bindings.get("display_notes", {})
+    raw_display_notes = active_bindings.get("display_notes", {})
     display_note_map = (
         raw_display_notes if isinstance(raw_display_notes, dict) else {}
     )
@@ -97,7 +99,7 @@ def load_bindings_into_model(ui) -> None:
         else:
             display_map[button_id] = ""
         secondary_display_map[button_id] = {}
-        raw_secondary = ui._bindings.get("secondary_bindings", {}).get(
+        raw_secondary = active_bindings.get("secondary_bindings", {}).get(
             button_id, {}
         )
         if isinstance(raw_secondary, dict):
@@ -277,7 +279,7 @@ def save_mapping(
                 trigger_mode=key_mapping.VoiceTriggerMode.HOLD,
                 endpoint_display_text=saved_endpoint_display,
                 base_config=ui._config,
-                base_bindings=ui._bindings,
+                base_bindings=settings_app_mapping.view_bindings(ui),
                 selected_device_profile=str(
                     ui._config.get(
                         "selected_device_profile",
@@ -303,6 +305,24 @@ def save_mapping(
                 ui._BUTTONS_PAGE_INDEX,
             )
             return finish(False)
+
+    if settings_app_mapping.is_application_target(ui):
+        target_name = settings_app_mapping.target_label(ui)
+        if not settings_app_mapping.store_application_view(ui, new_bindings):
+            ui._set_error_message(
+                f"保存「{target_name}」的按键映射失败。",
+                ui._BUTTONS_PAGE_INDEX,
+            )
+            return finish(False)
+        ui._load_bindings_into_model()
+        ui._set_mapping_dirty(False)
+        ui._refresh_settings_dirty_state()
+        ui._set_mapping_auto_save_retry_available(False)
+        ui._set_status_message(
+            f"「{target_name}」的按键映射已保存，切到该应用时生效。",
+            ui._BUTTONS_PAGE_INDEX,
+        )
+        return finish(True)
 
     config_path = config.config_path(ui._config_root)
     bindings_path = config.key_bindings_path(ui._config_root)
@@ -473,6 +493,19 @@ def restore_mapping_defaults(ui) -> None:
     """Reset only the button-page values without touching voice setup."""
 
     if ui.configurationReadOnly:
+        return
+    if settings_app_mapping.is_application_target(ui):
+        target_name = settings_app_mapping.target_label(ui)
+        result = settings_app_mapping.reset_target(
+            ui, settings_app_mapping.target_id(ui),
+        )
+        ui._set_error_message("", ui._BUTTONS_PAGE_INDEX)
+        ui._set_status_message(
+            f"「{target_name}」已恢复为跟随全局按键映射。"
+            if result.get("ok")
+            else str(result.get("message") or "恢复失败。"),
+            ui._BUTTONS_PAGE_INDEX,
+        )
         return
     defaults = settings_ui.default_display_state(ui._selected_device_id())
     ui._model.load_display_map(

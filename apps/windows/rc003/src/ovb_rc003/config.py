@@ -45,6 +45,9 @@ CONFIG_DIR_NAME = "MH-mic"
 
 CONFIG_FILENAME = "config.json"
 KEY_BINDINGS_FILENAME = "key_bindings.json"
+# Per-application button overrides. Kept in its own file so that a downgrade to a
+# release without the feature simply ignores it instead of rejecting settings.
+APP_BINDINGS_FILENAME = "app_bindings.json"
 _SETTINGS_FILES = (CONFIG_FILENAME, KEY_BINDINGS_FILENAME)
 _SETTINGS_LOCK_FILENAME = ".settings.lock"
 _SETTINGS_RECOVERY_FILENAME = ".settings-recovery.json"
@@ -173,6 +176,10 @@ def config_path(root: Path = None) -> Path:  # type: ignore[assignment]
 
 def key_bindings_path(root: Path = None) -> Path:  # type: ignore[assignment]
     return (root or config_root()) / KEY_BINDINGS_FILENAME
+
+
+def app_bindings_path(root: Path = None) -> Path:  # type: ignore[assignment]
+    return (root or config_root()) / APP_BINDINGS_FILENAME
 
 
 def default_config() -> Dict[str, Any]:

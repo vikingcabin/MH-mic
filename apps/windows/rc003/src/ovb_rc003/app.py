@@ -61,6 +61,7 @@ from . import (
     audio_playback,
     audio_playback_worker,
     ble_transport_winrt,
+    bridge_apps,
     bridge_audio,
     bridge_buttons,
     bridge_configuration,
@@ -783,6 +784,11 @@ class RC003App:
         self, button_id: str, trigger: button_gesture.ButtonTrigger
     ) -> bool:
         return bridge_buttons.is_button_action_configured(self, button_id, trigger)
+
+    def _effective_button_bindings(self) -> dict:
+        """Global table, or that table with the foreground application's patch."""
+
+        return bridge_apps.effective_bindings(self)
 
     def _is_button_repeatable(self, button_id: str) -> bool:
         return bridge_buttons.is_button_repeatable(self, button_id)
