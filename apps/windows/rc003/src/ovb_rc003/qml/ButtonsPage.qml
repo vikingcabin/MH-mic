@@ -38,6 +38,59 @@ Item {
     readonly property bool hasPendingEditorDraft:
         actionEditor.visible && actionEditor.draftDirty
 
+    // 标签条右键菜单：整页只有一个实例，不在标签委托里各建一份。
+    // 委托在数据刷新时会重建，若弹层挂在委托里，会随委托一起被销毁，
+    // 表现就是右键点了没反应。这里由委托只把“删哪个”传进来。
+    Popup {
+        id: mappingChipMenu
+        objectName: "mappingChipMenu"
+        property string targetId: ""
+        property string targetLabel: ""
+        width: mappingChipMenuDelete.implicitWidth + 2 * padding + 2
+        height: mappingChipMenuDelete.implicitHeight + 2 * padding
+        padding: 4
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            radius: root.tokens.cornerRadiusControl
+            color: root.tokens.surface
+            border.width: root.tokens.hairlineWidth
+            border.color: root.tokens.buttonBorder
+            Rectangle {
+                z: -1
+                y: 1
+                width: parent.width - 6
+                height: parent.height
+                anchors.horizontalCenter: parent.horizontalCenter
+                radius: parent.radius
+                color: root.tokens.surfaceShadow
+            }
+        }
+        contentItem: CompactButton {
+            id: mappingChipMenuDelete
+            objectName: "mappingChipMenuDelete"
+            tokens: root.tokens
+            flat: true
+            danger: true
+            leadingGlyph: "\uE74D"
+            text: qsTr("删除「%1」的映射").arg(mappingChipMenu.targetLabel)
+            onClicked: {
+                SettingsController.removeMappingTarget(mappingChipMenu.targetId)
+                mappingChipMenu.close()
+            }
+        }
+        function openFor(appId, appLabel, anchorItem) {
+            mappingChipMenu.targetId = appId
+            mappingChipMenu.targetLabel = appLabel
+            var point = anchorItem.mapToItem(null, 0, anchorItem.height + 2)
+            var host = anchorItem.Window.window
+            var maxX = host ? host.width - mappingChipMenu.width - 4 : point.x
+            var maxY = host ? host.height - mappingChipMenu.height - 4 : point.y
+            mappingChipMenu.x = Math.max(4, Math.min(point.x, maxX))
+            mappingChipMenu.y = Math.max(4, Math.min(point.y, maxY))
+            mappingChipMenu.open()
+        }
+    }
+
     function commitPendingEditorDraft() {
         if (!actionEditor.visible)
             return true
@@ -1521,26 +1574,25 @@ Item {
 
                     Item {
                         id: chipHolder
-                        readonly property var entry: modelData
                         width: chip.implicitWidth
                         height: chip.implicitHeight
 
                         CompactButton {
                             id: chip
-                            objectName: "mappingConfiguredChip_" + chipHolder.entry.id
+                            objectName: "mappingConfiguredChip_" + modelData.id
                             anchors.fill: parent
                             tokens: root.tokens
                             pillShaped: true
-                            highlighted: SettingsController.mappingTargetId === chipHolder.entry.id
-                            text: chipHolder.entry.kind === "global"
-                                ? chipHolder.entry.label
-                                : chipHolder.entry.overrides > 0
-                                    ? chipHolder.entry.label + " · " + chipHolder.entry.overrides
-                                    : chipHolder.entry.label
-                            Accessible.name: chipHolder.entry.kind === "global"
+                            highlighted: SettingsController.mappingTargetId === modelData.id
+                            text: modelData.kind === "global"
+                                ? modelData.label
+                                : modelData.overrides > 0
+                                    ? modelData.label + " · " + modelData.overrides
+                                    : modelData.label
+                            Accessible.name: modelData.kind === "global"
                                 ? qsTr("编辑所有应用共用的按键映射")
-                                : qsTr("编辑%1的独立按键映射").arg(chipHolder.entry.label)
-                            onClicked: SettingsController.selectMappingTarget(chipHolder.entry.id)
+                                : qsTr("编辑%1的独立按键映射").arg(modelData.label)
+                            onClicked: SettingsController.selectMappingTarget(modelData.id)
                         }
 
                         // 只收右键：左键事件忽略后照常落到下面的按钮上，
@@ -1548,45 +1600,12 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.RightButton
-                            enabled: chipHolder.entry.removable
-                            onClicked: chipMenu.popup(chip, 0, chip.height + 2)
-                        }
-
-                        Popup {
-                            id: chipMenu
-                            objectName: "mappingConfiguredMenu_" + chipHolder.entry.id
-                            width: deleteRow.implicitWidth + 2 * padding + 2
-                            height: deleteRow.implicitHeight + 2 * padding
-                            padding: 4
-                            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-                            background: Rectangle {
-                                radius: root.tokens.cornerRadiusControl
-                                color: root.tokens.surface
-                                border.width: root.tokens.hairlineWidth
-                                border.color: root.tokens.buttonBorder
-                                Rectangle {
-                                    z: -1
-                                    y: 1
-                                    width: parent.width - 6
-                                    height: parent.height
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    radius: parent.radius
-                                    color: root.tokens.surfaceShadow
-                                }
-                            }
-                            contentItem: CompactButton {
-                                id: deleteRow
-                                objectName: "mappingConfiguredDelete_" + chipHolder.entry.id
-                                tokens: root.tokens
-                                flat: true
-                                danger: true
-                                leadingGlyph: "\uE74D"
-                                text: qsTr("删除「%1」的映射").arg(chipHolder.entry.label)
-                                onClicked: {
-                                    SettingsController.removeMappingTarget(chipHolder.entry.id)
-                                    chipMenu.close()
-                                }
-                            }
+                            enabled: modelData.kind !== "global"
+                            // 延到下一轮事件循环再弹，避免同一次点击的后续
+                            // 事件被当成“点了外面”，弹层刚开就被关掉。
+                            onClicked: Qt.callLater(function() {
+                                mappingChipMenu.openFor(modelData.id, modelData.label, chip)
+                            })
                         }
                     }
                 }
