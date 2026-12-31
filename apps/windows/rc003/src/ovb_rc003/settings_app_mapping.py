@@ -247,10 +247,16 @@ def current_foreground(ui) -> str:
 
 
 def layer_hint(ui) -> str:
+    """One sentence pattern for every layer: "当前映射对象：X…" + how to add more.
+
+    The global layer and each application use exactly the same wording so the
+    line does not change shape when the user switches layers.
+    """
+
     target = target_id(ui)
-    tail = "要新增别的应用映射，点上面的「映射对象」。"
+    tail = "点上面的「映射对象」即可新增其他单独设置的应用映射。"
     if not target:
-        return "当前编辑的是全局映射，所有应用共用这一套。要新增某个应用自己的映射，点上面的「映射对象」。"
+        return f"当前映射对象：全局（所有应用）。{tail}"
     row = app_bindings.app_row(ui._app_bindings, device_key(ui), target)
     name = label_for(ui, target)
     if not isinstance(row, dict):
