@@ -11,7 +11,7 @@
     本脚本只读，不修改任何文件。命中任一条即退出码 1，出包流程应当中止。
 
 .EXAMPLE
-    pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
+    pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.2.0'
 #>
 param(
     [Parameter(Mandatory = $true)]

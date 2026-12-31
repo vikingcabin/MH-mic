@@ -4,7 +4,7 @@
 
 遥控器按一下就能说话，语音直接落到当前光标所在的任意输入框里——不需要切窗口、不需要复制粘贴、不需要第三方输入法配合。
 
-**当前版本：1.1.4** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
+**当前版本：1.2.0** · 平台：Windows 10 1809+ / Windows 11（x64）· 许可：GPL-3.0-only
 
 > [!WARNING]
 > ### 游戏反作弊软件可能限制模拟按键，存在封号风险。请遵守游戏规则。
@@ -60,6 +60,10 @@
 | `vb_cable_bundle.py` | VB-Cable 驱动包的哈希校验、解压、UAC 提权安装 |
 | `product_identity.py` | 产品命名与版本的唯一真相源 |
 | `device_catalog.py` | `device-profiles/*.json` 的严格加载器（展示元数据，不是驱动注册表） |
+| `foreground_app.py` | 前台应用识别（`QueryFullProcessImageNameW`、UWP 反查、排除自身进程） |
+| `app_bindings.py` | 逐应用按键覆盖表存储（增量补丁、严格校验、原子写） |
+| `bridge_apps.py` | 运行时生效表解析（前台命中后合并全局、mtime 热重载、手势内记忆化） |
+| `settings_app_mapping.py` | 设置侧「映射对象」模型（视图合并、添加/切换/开关/删除/恢复、补丁回写） |
 | `qt_settings_app.py` | Qt Quick 设置界面与 QML 桥接 |
 
 语音唤起快捷键默认 `Right Alt + 0`，可与 Chatterfly 或任意输入法对齐。
@@ -81,7 +85,7 @@
 | `WINDOWS_PRODUCT_NAME` | `无线麦MH-mic` |
 | `HID_HELPER_EXECUTABLE_NAME` | `MH-micHelper.exe` |
 | `WINDOWS_INTERNAL_NAME` | `MH-mic` |
-| `VERSION` | `1.1.4` |
+| `VERSION` | `1.2.0` |
 
 `LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"` **故意保留**：它的作用只是识别旧版本的历史布局（老版本运行目录是 `_internal`，新版是 `程序文件`），属于兼容逻辑，不会作为产品名出现在任何界面上。
 
@@ -384,7 +388,7 @@ py -3.12 -m ovb_rc003 --version → 1.1.4
 
 **界面。** 「按键」页「选择遥控器」下方新增一条同宽的「映射对象」入口，点开是选择器：全局（所有应用）→ 已配置的应用（置顶，标明单独覆盖了几项）→ 正在运行的程序（附窗口标题，便于确认是哪个）→「选择程序…」手动指定 exe。选中某个应用后，下方映射矩阵直接换成该应用视角；在这个视角下改动只写进它的补丁，点「恢复内置默认」等于「这个应用不再单独设，重新跟随全局」。
 
-**映射对象下面一排小标签。** 第一枚固定是「全局设定」，永远在首位，点它立刻回到所有应用共用的那张表；后面是单独改过至少一个键的应用（标签上带已覆盖项数），左键点一下切过去编辑，右键弹出「删除「某应用」的映射」，删掉之后前台是它时重新用全局。加进来但一个键都没改的应用不占位置，仍能从选择器里找到；当前正在编辑的那个始终在列，否则刚添加、还没改键时会突然消失。
+**映射对象下面一排小标签。** 第一枚固定是「全局设定」，永远在首位，点它立刻回到所有应用共用的那张表；后面是单独改过至少一个键的应用（标签上带已覆盖项数），左键点一下切过去编辑，右键弹出「删除「某应用」的映射」，删掉之后前台是它时重新用全局。加进来但一个键都没改的应用不占位置，仍能从选择器里找到；当前正在编辑的那个始终在列，否则刚添加、还没改键时会突然消失。右键弹出的是单行删除项，白框整块都能点（文字四周的留白也算命中，不再是点不中的死区），悬停时整块转浅红底、光标变手型，能点的范围一眼看得出来。
 
 提醒直接写在「映射对象」这枚按钮的文字里：全局时是「当前映射对象：全局（所有应用），点击增加其他单独设置应用映射」，选中某个应用时是「当前映射对象：X，点击增加其他单独设置应用映射」，两态同一个句式。按钮下面那行只补覆盖情况，例如「已单独覆盖 3 项，其余沿用全局。」，不再重复「点击增加」。
 
@@ -430,15 +434,17 @@ QML：qmllint 无语法错误；离屏实例化 ButtonsPage，mappingTargetBar /
     ├── README.md              ← 技术文档
     ├── build/
     │   ├── RemoteMicRC003.spec        ← PyInstaller 打包配置
+    │   ├── stage-notices.ps1          ← 随包许可证汇集（出包后必须执行）
+    │   ├── check-release-privacy.ps1  ← 发版前隐私闸（只读检查）
     │   ├── fetch-vb-cable.ps1         ← 拉取 VB-Cable 驱动包（构建必需）
     │   ├── fetch-frida-gadget.ps1     ← 拉取 Frida gadget（已 retired，构建不用）
     │   ├── fetch-quarbor-driver.py    ← 拉取键盘驱动（构建期校验）
     │   └── third_party/               ← 第三方驱动包（已入库，字节级原样）
     └── src/ovb_rc003/
-        ├── VERSION                    ← 版本号（1.1.4）
+        ├── VERSION                    ← 版本号（1.2.0）
         ├── product_identity.py        ← 命名与版本真相源
-        ├── qml/                       ← 42 个 Qt Quick 界面文件
-        └── *.py                       ← 业务模块（193 个）
+        ├── qml/                       ← 43 个 Qt Quick 界面文件
+        └── *.py                       ← 业务模块（171 个）
 ```
 
 ---
@@ -464,18 +470,18 @@ cd apps\windows\rc003      # 在仓库根目录执行
 py -3.12 -m PyInstaller 'build\RemoteMicRC003.spec' --distpath '<输出目录>' --workpath '<输出目录>\.build' --noconfirm
 ```
 
-产物：`<输出目录>\无线麦MH-mic 1.1.4\无线麦MH-mic 1.1.4.exe` + `程序文件\` + `说明与许可\`（2152 个文件，约 205.7 MB）
+产物：`<输出目录>\无线麦MH-mic 1.2.0\无线麦MH-mic 1.2.0.exe` + `程序文件\` + `说明与许可\`（2153 个文件，约 205.7 MB）
 
 构建完成后执行随包许可证汇集（缺文件会直接报错）：
 
 ```powershell
-pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
+pwsh -File build\stage-notices.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.2.0'
 ```
 
 打包压缩之后、上传之前，必须再过一道隐私闸（只读检查，命中即退出码 1）：
 
 ```powershell
-pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.1.4'
+pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-mic 1.2.0'
 ```
 
 它查四类东西：本机环境痕迹（`sandbox_runtime`、`pyc-cache`、构建机的代码目录）、个人账号字串、形如 `Users\<某名字>\AppData` 的绝对用户目录、以及各 `*.dist-info\RECORD` 里出现的绝对路径。最后一条是 1.0.6 踩过的坑：`numpy-2.4.3.dist-info\RECORD` 记的是 Python 安装时的绝对路径，406 行全部带着打包机的用户名，PyInstaller 会原样带进产物。清洗办法是把这些行的安装前缀剥掉、只留包内相对路径（如 `numpy/__config__.cpython-312.pyc`），RECORD 只供 pip 卸载校验、运行时不读，剥离前缀不影响程序。
@@ -495,7 +501,7 @@ pwsh -File build\check-release-privacy.ps1 -DistDir '<输出目录>\无线麦MH-
 ```powershell
 $env:PYTHONPATH="$PWD\src"      # 当前位于 apps\windows\rc003
 py -3.12 -m ovb_rc003 --dry-run      # 导入全部模块，应输出 all modules imported successfully
-py -3.12 -m ovb_rc003 --version      # 应输出 1.1.4
+py -3.12 -m ovb_rc003 --version      # 应输出 1.2.0
 ```
 
 ---
@@ -526,6 +532,7 @@ py -3.12 -m ovb_rc003 --version      # 应输出 1.1.4
 
 - 仅支持 Windows，且需要 x64。
 - 仅支持谷歌 Chromecast 遥控器；DJI Mic 2 作为音频麦克风可用，不参与按键映射。
+- 逐应用按键只到程序（exe）一级，同一程序的不同窗口、网页或标签页分不开；商店应用（UWP）与以管理员权限运行的程序在反查失败时回落全局。
 - 虚拟声卡（VB-Cable）安装需要管理员权限，且安装/卸载后需要重启系统才彻底生效。
 - 本地语音模型（千问 0.6B / SenseVoice）转写后的文字**无法自动进入输入框**，这是走 Chatterfly 而不是本地模型的根本原因。本地模型路径仅是备用。
 - 不做代码签名（unsigned），Windows SmartScreen 会提示未知发布者。
