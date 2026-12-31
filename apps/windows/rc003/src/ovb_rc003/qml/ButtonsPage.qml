@@ -1526,30 +1526,6 @@ Item {
                 }
             }
 
-            // 提醒放在「映射对象」入口条上方：先说明现在编辑的是哪一层，
-            // 再直接告诉用户点下面那条就能新增别的应用映射。
-            UiLabel {
-                id: mappingTargetHint
-                objectName: "mappingTargetHint"
-                tokens: root.tokens
-                kind: noteKind
-                Layout.fillWidth: true
-                property string hintText: ""
-                text: hintText
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                visible: hintText.length > 0
-                function refresh() {
-                    hintText = SettingsController.mappingTargetLayerHint()
-                }
-                Component.onCompleted: refresh()
-                Connections {
-                    target: SettingsController
-                    function onMappingTargetChanged() { mappingTargetHint.refresh() }
-                    function onMappingTargetsChanged() { mappingTargetHint.refresh() }
-                }
-            }
-
             SectionFrame {
                 id: mappingTargetBar
                 objectName: "mappingTargetBar"
@@ -1577,9 +1553,22 @@ Item {
                         Layout.fillHeight: true
                         segmentedItem: true
                         highlighted: SettingsController.mappingTargetId.length > 0
-                        text: qsTr("映射对象：") + SettingsController.mappingTargetLabel
+                        // 提醒就写在这枚按钮里：当前编辑的是哪一层，以及点它
+                        // 就能增加其他单独设置的应用映射。
+                        property string barText: ""
+                        text: barText
+                        function refreshText() {
+                            barText = SettingsController.mappingTargetBarText()
+                        }
+                        Component.onCompleted: refreshText()
                         onClicked: mappingTargetDialog.open()
                     }
+                }
+
+                Connections {
+                    target: SettingsController
+                    function onMappingTargetChanged() { mappingTargetButton.refreshText() }
+                    function onMappingTargetsChanged() { mappingTargetButton.refreshText() }
                 }
             }
 
@@ -1632,6 +1621,28 @@ Item {
                             })
                         }
                     }
+                }
+            }
+
+            UiLabel {
+                id: mappingTargetHint
+                objectName: "mappingTargetHint"
+                tokens: root.tokens
+                kind: noteKind
+                Layout.fillWidth: true
+                property string hintText: ""
+                text: hintText
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                visible: hintText.length > 0
+                function refresh() {
+                    hintText = SettingsController.mappingTargetLayerHint()
+                }
+                Component.onCompleted: refresh()
+                Connections {
+                    target: SettingsController
+                    function onMappingTargetChanged() { mappingTargetHint.refresh() }
+                    function onMappingTargetsChanged() { mappingTargetHint.refresh() }
                 }
             }
 

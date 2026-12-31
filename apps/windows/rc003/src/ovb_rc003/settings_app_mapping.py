@@ -246,27 +246,40 @@ def current_foreground(ui) -> str:
     return app.executable if app is not None else ""
 
 
-def layer_hint(ui) -> str:
-    """One sentence pattern for every layer: "当前映射对象：X…" + how to add more.
+def bar_text(ui) -> str:
+    """The text inside the 映射对象 entry button.
 
-    The global layer and each application use exactly the same wording so the
-    line does not change shape when the user switches layers.
+    The button itself carries the reminder, so there is no separate hint line
+    that repeats it: global and per-application layers read the same way.
     """
 
     target = target_id(ui)
-    tail = "点击「映射对象」可增加其他单独设置应用映射。"
+    tail = "点击增加其他单独设置应用映射"
     if not target:
         return f"当前映射对象：全局（所有应用），{tail}"
+    return f"当前映射对象：{label_for(ui, target)}，{tail}"
+
+
+def layer_hint(ui) -> str:
+    """The line under the configured chips: which layer, and what is overridden.
+
+    The "click to add another application mapping" reminder lives inside the
+    映射对象 button itself (see bar_text), so this line does not repeat it.
+    """
+
+    target = target_id(ui)
+    if not target:
+        return "当前映射对象：全局（所有应用），所有应用共用这一套。"
     row = app_bindings.app_row(ui._app_bindings, device_key(ui), target)
     name = label_for(ui, target)
     if not isinstance(row, dict):
-        return f"当前映射对象：{name}（尚未添加），{tail}"
+        return f"当前映射对象：{name}（尚未添加）。"
     if not bool(row.get("enabled", True)):
-        return f"当前映射对象：{name}（独立映射已关闭，前台是它时仍用全局），{tail}"
+        return f"当前映射对象：{name}，独立映射已关闭，前台是它时仍用全局。"
     count = app_bindings.override_count(row)
     if not count:
-        return f"当前映射对象：{name}（还没改过任何键，全部沿用全局），{tail}"
-    return f"当前映射对象：{name}（已单独覆盖 {count} 项，其余沿用全局），{tail}"
+        return f"当前映射对象：{name}，还没改过任何键，全部沿用全局。"
+    return f"当前映射对象：{name}，已单独覆盖 {count} 项，其余沿用全局。"
 
 
 def select_target(ui, target) -> dict:

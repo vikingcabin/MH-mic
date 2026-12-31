@@ -2817,6 +2817,10 @@ def _load_qt_classes() -> dict:
         def mappingTargetLayerHint(self) -> str:
             return settings_app_mapping.layer_hint(self)
 
+        @Slot(result=str)
+        def mappingTargetBarText(self) -> str:
+            return settings_app_mapping.bar_text(self)
+
         def _get_device_options(self) -> List[str]:
             return settings_devices.get_device_options(self)
 
