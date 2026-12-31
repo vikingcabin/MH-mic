@@ -58,16 +58,34 @@ Item {
         property string targetLabel: ""
         readonly property int glyphWidth: mappingChipMenuDelete.leadingGlyph.length > 0
             ? root.tokens.iconSize + root.tokens.spacingTiny : 0
-        width: Math.min(root.width - 8,
-            padding * 2 + 7 + glyphWidth + Math.ceil(chipMenuMeasure.implicitWidth) + 7 + 24)
-        height: mappingChipMenuDelete.implicitHeight + 2 * padding
-        padding: 4
+        // 宽度给一个 244 的下限：量出来的文字宽偶尔会偏小（标签名还没写进来
+        // 时更明显），有下限就不会出现「…」，同时整块也更好点。
+        width: Math.min(root.width - 8, Math.max(244,
+            padding * 2 + 7 + glyphWidth + Math.ceil(chipMenuMeasure.implicitWidth) + 7 + 36))
+        height: mappingChipMenuDelete.implicitHeight + 2 * padding + 4
+        padding: 5
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        // 鼠标落在白框的任意位置（含四周内边距）都算可点，整块一起变成
+        // 浅红底并换成手型光标，这样能点的范围一眼可见，不用瞄准文字。
+        readonly property bool hot: mappingChipMenuDelete.hovered || menuBackdropArea.containsMouse
         background: Rectangle {
+            id: menuBackdropRect
             radius: root.tokens.cornerRadiusControl
-            color: root.tokens.surface
+            color: mappingChipMenu.hot ? root.tokens.errorSoft : root.tokens.surface
             border.width: root.tokens.hairlineWidth
-            border.color: root.tokens.buttonBorder
+            border.color: mappingChipMenu.hot ? root.tokens.errorBorder : root.tokens.buttonBorder
+            Behavior on color { ColorAnimation { duration: 110 } }
+            Behavior on border.color { ColorAnimation { duration: 110 } }
+            MouseArea {
+                id: menuBackdropArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    SettingsController.removeMappingTarget(mappingChipMenu.targetId)
+                    mappingChipMenu.close()
+                }
+            }
             Rectangle {
                 z: -1
                 y: 1
@@ -86,7 +104,11 @@ Item {
             danger: true
             leadingGlyph: "\uE74D"
             width: mappingChipMenu.width - 2 * mappingChipMenu.padding
+            height: mappingChipMenu.height - 2 * mappingChipMenu.padding
             compactMinimumWidth: mappingChipMenu.width - 2 * mappingChipMenu.padding
+            // 按钮自己不要底色，让整块白框的悬停底色（浅红）完整透出来，
+            // 否则文字区是灰底、内边距是红底，会看成两块。
+            background: Item { }
             text: qsTr("删除「%1」的映射").arg(mappingChipMenu.targetLabel)
             onClicked: {
                 SettingsController.removeMappingTarget(mappingChipMenu.targetId)
