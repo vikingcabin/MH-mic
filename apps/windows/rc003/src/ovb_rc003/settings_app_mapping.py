@@ -149,34 +149,44 @@ def _pretty_name(executable: str) -> str:
 
 
 def configured_rows(ui) -> List[dict]:
-    """Applications that already carry at least one override.
+    """Chips under the target bar: the global layer first, then touched apps.
 
-    Drives the inline strip under the target bar: an application the user never
-    touched has nothing to edit there, so it stays out of the strip and remains
-    reachable from the picker only. The application currently being edited is
-    always listed, otherwise adding one and not changing a key yet would make it
-    vanish mid-edit.
+    The global layer is pinned first and can never be removed - it is where most
+    editing happens, so it should not hide behind the picker. An application
+    appears only after at least one of its keys was changed; the one currently
+    being edited is always listed, otherwise adding one and not changing a key
+    yet would make it vanish mid-edit.
     """
 
+    rows: List[dict] = [{
+        "id": "",
+        "kind": "global",
+        "label": "全局设定",
+        "overrides": 0,
+        "enabled": True,
+        "removable": False,
+    }]
     document = getattr(ui, "_app_bindings", None)
     if not isinstance(document, dict):
-        return []
+        return rows
     current = target_id(ui)
-    rows: List[dict] = []
-    for app_id, row in sorted(app_bindings.records_for(document, device_key(ui)).items()):
+    apps: List[dict] = []
+    for app_id, row in app_bindings.records_for(document, device_key(ui)).items():
         if not isinstance(row, dict):
             continue
         count = app_bindings.override_count(row)
         if not count and app_id != current:
             continue
-        rows.append({
+        apps.append({
             "id": app_id,
+            "kind": "app",
             "label": str(row.get("display_name") or app_id),
             "overrides": count,
             "enabled": bool(row.get("enabled", True)),
+            "removable": True,
         })
-    rows.sort(key=lambda entry: (entry["label"].casefold(), entry["id"]))
-    return rows
+    apps.sort(key=lambda entry: (entry["label"].casefold(), entry["id"]))
+    return rows + apps
 
 
 def picker_rows(ui) -> List[dict]:
@@ -295,6 +305,7 @@ def remove_target(ui, target) -> dict:
     app_id = app_bindings.normalize_app_id(target)
     if not app_id:
         return {"ok": False, "message": "全局映射不能移除。"}
+    name = label_for(ui, app_id)
     document = app_bindings.without_app(ui._app_bindings, device_key(ui), app_id)
     if not _persist(ui, document):
         return {"ok": False, "message": "保存失败。"}
@@ -303,7 +314,11 @@ def remove_target(ui, target) -> dict:
         ui._load_bindings_into_model()
         ui.mappingTargetChanged.emit()
     refresh_targets(ui)
-    return {"ok": True, "message": f"已移除 {app_id}。"}
+    ui._set_status_message(
+        f"已删除「{name}」的独立映射，前台是它时重新用全局。",
+        ui._BUTTONS_PAGE_INDEX,
+    )
+    return {"ok": True, "message": f"已删除「{name}」的独立映射。"}
 
 
 def set_target_enabled(ui, target, enabled) -> dict:

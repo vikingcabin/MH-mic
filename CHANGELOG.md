@@ -21,14 +21,14 @@
 | `src/ovb_rc003/foreground_app.py` | 新增：前台应用识别（`QueryFullProcessImageNameW`）、UWP 反查、自身进程排除、运行中应用枚举 |
 | `src/ovb_rc003/app_bindings.py` | 新增：逐应用覆盖表存储（schema 1、严格校验、原子写、`merge_bindings`、`diff_bindings`、`override_count`） |
 | `src/ovb_rc003/bridge_apps.py` | 新增：运行时生效表解析（加载 / 坏库回落 / mtime 热重载 / 手势内记忆化 / `effective_bindings` / `describe_overrides`） |
-| `src/ovb_rc003/settings_app_mapping.py` | 新增：设置侧「映射对象」模型（视图合并、添加/移除/开关/恢复、补丁回写） |
+| `src/ovb_rc003/settings_app_mapping.py` | 新增：设置侧「映射对象」模型（视图合并、添加/移除/开关/恢复、补丁回写）；`configured_rows` 输出「全局设定」固定行 + 改过键的应用 |
 | `src/ovb_rc003/bridge_buttons.py` | 11 处映射读取由 `bridge._bindings` 改为 `bridge._effective_button_bindings()` |
 | `src/ovb_rc003/config.py` | 新增 `APP_BINDINGS_FILENAME`、`app_bindings_path()` |
 | `src/ovb_rc003/bridge_configuration.py` | 载入设置时加载覆盖表；按键表切换时刷新；设置轮询中检测覆盖表改动 |
 | `src/ovb_rc003/app.py` | 新增 `_effective_button_bindings()` 委托 |
 | `src/ovb_rc003/qt_settings_app.py` | 新增 `mappingTargets` / `mappingConfiguredApps` / `mappingTargetId` / `mappingTargetLabel` / `mappingTargetOverrideCount` 属性与六个槽 |
 | `src/ovb_rc003/qml/MappingTargetDialog.qml` | 新增：映射对象选择器（全局 / 已配置 / 正在运行 / 手动选 exe，含开关、恢复、删除） |
-| `src/ovb_rc003/qml/ButtonsPage.qml` | 「选择遥控器」下方新增「映射对象」入口；有覆盖的应用铺成一排小标签，点一下直接切过去编辑 |
+| `src/ovb_rc003/qml/ButtonsPage.qml` | 「选择遥控器」下方新增「映射对象」入口；下面一排小标签：「全局设定」固定首位，改过键的应用跟在后面，左键切换编辑、右键删除 |
 
 **刻意不改。** 麦克风键与语音相关映射继续读全局表（语音是独立生命周期，录音中途换表会丢结束动作）；`key_bindings.json` 结构不动，旧版本程序读到 `app_bindings.json` 会直接忽略。
 

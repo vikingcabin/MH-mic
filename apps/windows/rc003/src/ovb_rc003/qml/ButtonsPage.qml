@@ -1506,8 +1506,8 @@ Item {
                 }
             }
 
-            // 已经单独改过键的应用直接铺在这一排，点一下就切过去编辑；
-            // 没改过任何键的应用不占位，仍可从“映射对象”里挑。
+            // 第一枚固定是「全局设定」，永远在，点它就地改全局表；
+            // 后面是单独改过键的应用，左键点一下切过去编辑，右键弹出删除。
             Flow {
                 id: mappingConfiguredStrip
                 objectName: "mappingConfiguredStrip"
@@ -1518,16 +1518,69 @@ Item {
 
                 Repeater {
                     model: SettingsController.mappingConfiguredApps
-                    CompactButton {
-                        objectName: "mappingConfiguredChip_" + modelData.id
-                        tokens: root.tokens
-                        pillShaped: true
-                        highlighted: SettingsController.mappingTargetId === modelData.id
-                        text: modelData.overrides > 0
-                            ? modelData.label + " · " + modelData.overrides
-                            : modelData.label
-                        Accessible.name: qsTr("编辑%1的独立按键映射").arg(modelData.label)
-                        onClicked: SettingsController.selectMappingTarget(modelData.id)
+
+                    Item {
+                        id: chipHolder
+                        readonly property var entry: modelData
+                        width: chip.implicitWidth
+                        height: chip.implicitHeight
+
+                        CompactButton {
+                            id: chip
+                            objectName: "mappingConfiguredChip_" + chipHolder.entry.id
+                            anchors.fill: parent
+                            tokens: root.tokens
+                            pillShaped: true
+                            highlighted: SettingsController.mappingTargetId === chipHolder.entry.id
+                            text: chipHolder.entry.kind === "global"
+                                ? chipHolder.entry.label
+                                : chipHolder.entry.overrides > 0
+                                    ? chipHolder.entry.label + " · " + chipHolder.entry.overrides
+                                    : chipHolder.entry.label
+                            Accessible.name: chipHolder.entry.kind === "global"
+                                ? qsTr("编辑所有应用共用的按键映射")
+                                : qsTr("编辑%1的独立按键映射").arg(chipHolder.entry.label)
+                            onClicked: SettingsController.selectMappingTarget(chipHolder.entry.id)
+                        }
+
+                        // 只收右键：左键事件忽略后照常落到下面的按钮上，
+                        // 所以点标签编辑的行为不受影响。
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            enabled: chipHolder.entry.removable
+                            onClicked: chipMenu.popup(chip, 0, chip.height + 2)
+                        }
+
+                        Menu {
+                            id: chipMenu
+                            objectName: "mappingConfiguredMenu_" + chipHolder.entry.id
+                            width: 168
+                            padding: 4
+                            palette.window: root.tokens.surface
+                            palette.base: root.tokens.surface
+                            palette.text: root.tokens.textPrimary
+                            palette.buttonText: root.tokens.textPrimary
+                            palette.highlight: root.tokens.accentSoft
+                            palette.highlightedText: root.tokens.textPrimary
+                            background: Rectangle {
+                                implicitWidth: 168
+                                radius: root.tokens.cornerRadiusControl
+                                color: root.tokens.surface
+                                border.width: root.tokens.hairlineWidth
+                                border.color: root.tokens.buttonBorder
+                            }
+
+                            MenuItem {
+                                objectName: "mappingConfiguredDelete_" + chipHolder.entry.id
+                                height: 28
+                                font.family: root.tokens.fontFamily
+                                font.pixelSize: root.tokens.fontSizeControl
+                                text: qsTr("删除「%1」的映射").arg(chipHolder.entry.label)
+                                onTriggered: SettingsController.removeMappingTarget(
+                                    chipHolder.entry.id)
+                            }
+                        }
                     }
                 }
             }
