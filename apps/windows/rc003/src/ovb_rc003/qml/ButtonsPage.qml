@@ -38,11 +38,14 @@ Item {
     readonly property bool hasPendingEditorDraft:
         actionEditor.visible && actionEditor.draftDirty
 
-    // 菜单宽度按文字实际排版宽度算：中文不同字宽用 FontMetrics 量，避免
-    // 依赖 contentItem.implicitWidth 时把自己越量越窄，最后显示成「…」。
-    FontMetrics {
-        id: chipMenuMetrics
+    // 菜单宽度按文字实际排版宽度算。FontMetrics 对中文字形会低估，改用
+    // 一个隐藏的 Text 量真实宽度，再留出内边距和余量，避免显示成「…」。
+    Text {
+        id: chipMenuMeasure
+        objectName: "chipMenuMeasure"
+        visible: false
         font: mappingChipMenuDelete.font
+        text: mappingChipMenuDelete.text
     }
 
     // 标签条右键菜单：整页只有一个实例，不在标签委托里各建一份。
@@ -55,8 +58,8 @@ Item {
         property string targetLabel: ""
         readonly property int glyphWidth: mappingChipMenuDelete.leadingGlyph.length > 0
             ? root.tokens.iconSize + root.tokens.spacingTiny : 0
-        readonly property real textWidth: chipMenuMetrics.advanceWidth(mappingChipMenuDelete.text)
-        width: Math.min(root.width - 8, padding * 2 + 14 + glyphWidth + textWidth + 2)
+        width: Math.min(root.width - 8,
+            padding * 2 + 7 + glyphWidth + Math.ceil(chipMenuMeasure.implicitWidth) + 7 + 24)
         height: mappingChipMenuDelete.implicitHeight + 2 * padding
         padding: 4
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -83,6 +86,7 @@ Item {
             danger: true
             leadingGlyph: "\uE74D"
             width: mappingChipMenu.width - 2 * mappingChipMenu.padding
+            compactMinimumWidth: mappingChipMenu.width - 2 * mappingChipMenu.padding
             text: qsTr("删除「%1」的映射").arg(mappingChipMenu.targetLabel)
             onClicked: {
                 SettingsController.removeMappingTarget(mappingChipMenu.targetId)
