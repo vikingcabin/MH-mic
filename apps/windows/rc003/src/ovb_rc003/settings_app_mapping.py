@@ -254,19 +254,19 @@ def layer_hint(ui) -> str:
     """
 
     target = target_id(ui)
-    tail = "点上面的「映射对象」即可新增其他单独设置的应用映射。"
+    tail = "点击「映射对象」可增加其他单独设置应用映射。"
     if not target:
-        return f"当前映射对象：全局（所有应用）。{tail}"
+        return f"当前映射对象：全局（所有应用），{tail}"
     row = app_bindings.app_row(ui._app_bindings, device_key(ui), target)
     name = label_for(ui, target)
     if not isinstance(row, dict):
-        return f"当前映射对象：{name}（尚未添加）。{tail}"
+        return f"当前映射对象：{name}（尚未添加），{tail}"
     if not bool(row.get("enabled", True)):
-        return f"当前映射对象：{name}，独立映射已关闭，前台是它时仍用全局。{tail}"
+        return f"当前映射对象：{name}（独立映射已关闭，前台是它时仍用全局），{tail}"
     count = app_bindings.override_count(row)
     if not count:
-        return f"当前映射对象：{name}，还没改过任何键，全部沿用全局。{tail}"
-    return f"当前映射对象：{name}，已单独覆盖 {count} 项，其余沿用全局。{tail}"
+        return f"当前映射对象：{name}（还没改过任何键，全部沿用全局），{tail}"
+    return f"当前映射对象：{name}（已单独覆盖 {count} 项，其余沿用全局），{tail}"
 
 
 def select_target(ui, target) -> dict:

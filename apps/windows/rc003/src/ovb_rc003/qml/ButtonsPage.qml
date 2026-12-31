@@ -1526,6 +1526,30 @@ Item {
                 }
             }
 
+            // 提醒放在「映射对象」入口条上方：先说明现在编辑的是哪一层，
+            // 再直接告诉用户点下面那条就能新增别的应用映射。
+            UiLabel {
+                id: mappingTargetHint
+                objectName: "mappingTargetHint"
+                tokens: root.tokens
+                kind: noteKind
+                Layout.fillWidth: true
+                property string hintText: ""
+                text: hintText
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                visible: hintText.length > 0
+                function refresh() {
+                    hintText = SettingsController.mappingTargetLayerHint()
+                }
+                Component.onCompleted: refresh()
+                Connections {
+                    target: SettingsController
+                    function onMappingTargetChanged() { mappingTargetHint.refresh() }
+                    function onMappingTargetsChanged() { mappingTargetHint.refresh() }
+                }
+            }
+
             SectionFrame {
                 id: mappingTargetBar
                 objectName: "mappingTargetBar"
@@ -1608,28 +1632,6 @@ Item {
                             })
                         }
                     }
-                }
-            }
-
-            UiLabel {
-                id: mappingTargetHint
-                objectName: "mappingTargetHint"
-                tokens: root.tokens
-                kind: noteKind
-                Layout.fillWidth: true
-                property string hintText: ""
-                text: hintText
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                visible: hintText.length > 0
-                function refresh() {
-                    hintText = SettingsController.mappingTargetLayerHint()
-                }
-                Component.onCompleted: refresh()
-                Connections {
-                    target: SettingsController
-                    function onMappingTargetChanged() { mappingTargetHint.refresh() }
-                    function onMappingTargetsChanged() { mappingTargetHint.refresh() }
                 }
             }
 
